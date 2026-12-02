@@ -75,3 +75,173 @@ body {
     font-weight: bold;
     padding: 20px 0;
 }
+
+/* ============================================
+   RESPONSIVE STYLES
+   Desktop/laptop styles above remain unchanged.
+   ============================================ */
+
+/* ---------- Large tablets / small laptops (≤1024px) ---------- */
+@media (max-width: 1024px) {
+    #MainBody {
+        width: 80%;
+    }
+
+    #GameHead {
+        font-size: 2.8rem;
+    }
+
+    .GameCard {
+        min-width: 180px;
+        padding: 24px 0;
+        border-radius: 2rem;
+    }
+
+    .GameIcons {
+        font-size: 68px;
+        margin: 12px 0;
+        padding: 16px 0;
+    }
+
+    .CardHead {
+        font-size: 34px;
+        padding: 16px 0;
+    }
+}
+
+/* ---------- Tablets (≤768px) ---------- */
+@media (max-width: 768px) {
+    body {
+        align-items: flex-start;
+        padding: 12px;
+        margin: 0;
+    }
+
+    #MainBody {
+        width: 95%;
+        padding: 12px;
+        border-radius: 16px;
+    }
+
+    #GameHead {
+        font-size: 2.2rem;
+        padding: 8px 0;
+    }
+
+    #SelectionBox {
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 24px 0;
+        justify-content: center;
+    }
+
+    .GameCard {
+        flex: 1 1 calc(50% - 14px);
+        min-width: 140px;
+        padding: 20px 0;
+        border-radius: 1.6rem;
+    }
+
+    .GameIcons {
+        font-size: 56px;
+        margin: 10px 0;
+        padding: 12px 0;
+    }
+
+    .CardHead {
+        font-size: 28px;
+        padding: 12px 0;
+    }
+}
+
+/* ---------- Large phones (≤600px) ---------- */
+@media (max-width: 600px) {
+    #GameHead {
+        font-size: 1.9rem;
+    }
+
+    .GameCard {
+        flex: 1 1 100%;
+        min-width: 0;
+        padding: 18px 0;
+    }
+
+    .GameIcons {
+        font-size: 52px;
+    }
+
+    .CardHead {
+        font-size: 26px;
+    }
+}
+
+/* ---------- Small phones (≤400px) ---------- */
+@media (max-width: 400px) {
+    #MainBody {
+        width: 100%;
+        padding: 8px;
+        border-radius: 12px;
+    }
+
+    #GameHead {
+        font-size: 1.5rem;
+        letter-spacing: 1px;
+    }
+
+    #SelectionBox {
+        padding: 16px 0;
+        gap: 10px;
+    }
+
+    .GameCard {
+        padding: 14px 0;
+        border-radius: 1.2rem;
+    }
+
+    .GameIcons {
+        font-size: 42px;
+        margin: 6px 0;
+        padding: 8px 0;
+    }
+
+    .CardHead {
+        font-size: 20px;
+        padding: 8px 0;
+    }
+}
+
+/* ---------- Very short landscape screens (e.g., phones rotated) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+    body {
+        align-items: center;
+        margin: 0;
+    }
+
+    #MainBody {
+        width: 90%;
+    }
+
+    #GameHead {
+        font-size: 1.6rem;
+        padding: 4px 0;
+    }
+
+    #SelectionBox {
+        padding: 14px 0;
+    }
+
+    .GameCard {
+        padding: 12px 0;
+    }
+
+    .GameIcons {
+        font-size: 40px;
+        margin: 4px 0;
+        padding: 6px 0;
+    }
+
+    .CardHead {
+        font-size: 20px;
+        padding: 6px 0;
+    }
+}
