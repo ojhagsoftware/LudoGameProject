@@ -3,345 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-  <title>Ludo Web Game | Arcade Hub</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      min-height: 100vh;
-      background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
-      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      position: relative;
-    }
-
-    /* decorative board texture */
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-image: radial-gradient(circle at 20% 35%, rgba(255,215,0,0.08) 2%, transparent 2.5%),
-                        radial-gradient(circle at 75% 60%, rgba(255,215,0,0.06) 1.8%, transparent 2.2%);
-      background-size: 48px 48px, 32px 32px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .game-hub {
-      position: relative;
-      z-index: 2;
-      max-width: 700px;
-      width: 100%;
-      background: rgba(255, 248, 225, 0.92);
-      backdrop-filter: blur(2px);
-      border-radius: 4rem 3rem 4rem 3rem;
-      box-shadow: 0 30px 40px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255, 255, 200, 0.8);
-      padding: 2.2rem 2rem 2.8rem;
-      transition: all 0.2s ease;
-      border: 1px solid rgba(255, 215, 0, 0.6);
-    }
-
-    /* header area */
-    .brand {
-      text-align: center;
-      margin-bottom: 2rem;
-    }
-
-    .brand h1 {
-      font-size: 2.8rem;
-      font-weight: 800;
-      background: linear-gradient(135deg, #ffcd3c, #ffb347, #d98c2f);
-      background-clip: text;
-      -webkit-background-clip: text;
-      color: transparent;
-      text-shadow: 2px 2px 8px rgba(0,0,0,0.2);
-      letter-spacing: -0.5px;
-      word-break: keep-all;
-    }
-
-    .brand p {
-      font-size: 1.1rem;
-      color: #2c3e1f;
-      font-weight: 500;
-      background: #e9f5e1cc;
-      display: inline-block;
-      padding: 0.3rem 1.2rem;
-      border-radius: 40px;
-      backdrop-filter: blur(2px);
-      margin-top: 8px;
-    }
-
-    /* cards / button panel */
-    .game-selector {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 2rem;
-      margin: 2rem 0 1.5rem;
-    }
-
-    .game-card {
-      flex: 1;
-      min-width: 210px;
-      background: #fff9ef;
-      border-radius: 2.5rem;
-      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-      box-shadow: 0 12px 18px -8px rgba(0, 0, 0, 0.3);
-      border: 1px solid #ffdd99;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .game-card:hover {
-      transform: translateY(-10px);
-      box-shadow: 0 24px 28px -12px rgba(0, 0, 0, 0.5);
-      border-color: #f7b32b;
-    }
-
-    .card-inner {
-      padding: 1.8rem 1rem 2rem;
-      text-align: center;
-      background: radial-gradient(ellipse at 30% 40%, #ffffff, #fff3e0);
-    }
-
-    .game-icon {
-      font-size: 4.8rem;
-      display: inline-block;
-      filter: drop-shadow(2px 6px 8px rgba(0,0,0,0.2));
-      margin-bottom: 0.75rem;
-    }
-
-    .game-card h2 {
-      font-size: 2rem;
-      font-weight: 700;
-      color: #3b2a1f;
-      margin: 0.5rem 0 0.25rem;
-    }
-
-    .game-card p {
-      color: #6b4c2c;
-      font-weight: 500;
-      font-size: 0.9rem;
-      background: #faeecd;
-      display: inline-block;
-      padding: 0.2rem 1rem;
-      border-radius: 20px;
-    }
-
-    /* button style (fallback + interactive) */
-    .game-btn {
-      background: none;
-      border: none;
-      width: 100%;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    /* info footer */
-    .info-footer {
-      text-align: center;
-      margin-top: 2rem;
-      font-size: 0.85rem;
-      color: #2d4820;
-      background: #e5dcccaa;
-      width: fit-content;
-      margin-left: auto;
-      margin-right: auto;
-      padding: 0.5rem 1.2rem;
-      border-radius: 60px;
-      backdrop-filter: blur(4px);
-      font-weight: 500;
-    }
-
-    .info-footer i {
-      font-style: normal;
-      display: inline-block;
-      animation: bounceSoft 1.2s infinite;
-    }
-
-    @keyframes bounceSoft {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
-    }
-
-    /* responsive touches */
-    @media (max-width: 550px) {
-      .game-hub {
-        padding: 1.5rem;
-      }
-      .brand h1 {
-        font-size: 2rem;
-      }
-      .game-card h2 {
-        font-size: 1.6rem;
-      }
-      .game-icon {
-        font-size: 3.6rem;
-      }
-      .game-selector {
-        gap: 1rem;
-      }
-    }
-
-    /* subtle press effect */
-    .game-card:active {
-      transform: scale(0.97);
-      transition: 0.05s linear;
-    }
-
-    /* accessibility focus */
-    .game-btn:focus-visible {
-      outline: 3px solid #ffb347;
-      outline-offset: 4px;
-      border-radius: 2rem;
-    }
-
-    hr {
-      margin: 0.8rem 0 0;
-      border-color: #ffdd99;
-      opacity: 0.5;
-    }
-  </style>
+  <link rel="manifest" href="./manifest.json">
+  <title>LUDO</title>
+  <link rel="icon" href="icons/icon_192.png" type="image/x-icon">  
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="game-hub">
-  <div class="brand">
-    <h1>🎲 CLASSIC ARCADE</h1>
-    <p>choose your adventure</p>
-  </div>
+<div id="MainBody">
+  <h1 id="GameHead">🎲 What do You Want to Play?</h1>
 
-  <div class="game-selector">
-    <!-- LUDO CARD / BUTTON -->
-    <div class="game-card" data-game="ludo">
-      <button class="game-btn" id="ludoBtn" aria-label="Play Ludo Game">
-        <div class="card-inner">
-          <div class="game-icon">🏆🎲</div>
-          <h2>LUDO</h2>
-          <p>✦ 2-4 players ✦</p>
-          <div style="margin-top: 12px; font-size: 0.75rem; color:#b97f2e;">⭐ Classic race board</div>
-        </div>
+  <div id="SelectionBox">
+    <div class="GameCard" id="LudoGameCard">
+      <button class="GameBtns" id="btnLudo">
+          <div class="GameIcons">🏆🎲</div>
+          <h2 class="CardHead">LUDO</h2>
       </button>
     </div>
 
     <!-- LADDER AND SNAKE CARD / BUTTON -->
-    <div class="game-card" data-game="snake">
-      <button class="game-btn" id="snakeLadderBtn" aria-label="Play Ladder and Snake Game">
-        <div class="card-inner">
-          <div class="game-icon">🐍🪜</div>
-          <h2>LADDER & SNAKE</h2>
-          <p>✦ roll & climb ✦</p>
-          <div style="margin-top: 12px; font-size: 0.75rem; color:#b97f2e;">🐉 classic chutes & ladders</div>
-        </div>
+    <div class="GameCard" id="SnakeGameCard">
+      <button class="GameBtns" id="btnSnake">
+          <div class="GameIcons">🐍🪜</div>
+          <h2 class="CardHead">LADDER & SNAKE</h2>
       </button>
     </div>
   </div>
-
-  <div class="info-footer">
-    ⚡ click any card — instantly jump into the game ⚡
-    <br><i>🎯 Ludo &nbsp;&nbsp;|&nbsp;&nbsp; 🎲 Ladder-and-Snake</i>
-  </div>
-  <hr />
-</div>
-
+  
+<script type="module" src="script.js"></script>
 <script>
-  (function() {
-    const LUDO_PATH = "./Ludo/LudoIndex.html";
-    const SNAKE_LADDER_PATH = "./Ladder-and-Snake/DiceIndex.html";
-    
-    // Helper: safe navigation with optional small delay to ensure visual feedback
-    function navigateTo(url) {
-      if (!url) {
-        console.warn("navigation target missing");
-        return;
-      }
-      // Simple redirect - works for relative paths
-      window.location.href = url;
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+        // The { scope: './' } tells it to control the whole folder
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then(reg => console.log('SW Registered successfully!', reg))
+            .catch(err => console.error('SW Registration failed:', err));
+        });
     }
-    
-    // get button elements by ID (most direct)
-    const ludoButton = document.getElementById("ludoBtn");
-    const snakeButton = document.getElementById("snakeLadderBtn");
-    
-    // also add click listeners to parent cards for better touch area, but avoid double trigger
-    const ludoCard = document.querySelector('.game-card[data-game="ludo"]');
-    const snakeCard = document.querySelector('.game-card[data-game="snake"]');
-    
-    // Handler with optional micro event guard
-    function createHandler(path, gameName) {
-      return function(event) {
-        // prevent any accidental event bubbling (though not necessary here)
-        if (event) {
-          event.stopPropagation?.(); 
-          // optional: visual feedback (add quick ripple effect class)
-          const targetElem = event.currentTarget;
-          if (targetElem && targetElem.classList) {
-            targetElem.style.transform = "scale(0.98)";
-            setTimeout(() => {
-              if (targetElem) targetElem.style.transform = "";
-            }, 100);
-          }
-        }
-        console.log(`🕹️ Navigating to ${gameName}: ${path}`);
-        navigateTo(path);
-      };
-    }
-    
-    // Attach event listeners to buttons (primary)
-    if (ludoButton) {
-      ludoButton.addEventListener("click", createHandler(LUDO_PATH, "LUDO"));
-    } else {
-      console.error("Ludo button not found!");
-    }
-    
-    if (snakeButton) {
-      snakeButton.addEventListener("click", createHandler(SNAKE_LADDER_PATH, "LADDER AND SNAKE"));
-    } else {
-      console.error("Snake & Ladder button not found!");
-    }
-    
-    if (ludoCard) {
-      ludoCard.addEventListener("click", (e) => {
-        const isButtonClicked = e.target.closest('.game-btn');
-        if (isButtonClicked) return;
-        navigateTo(LUDO_PATH);
-      });
-    }
-    
-    if (snakeCard) {
-      snakeCard.addEventListener("click", (e) => {
-        const isButtonClicked = e.target.closest('.game-btn');
-        if (isButtonClicked) return;
-        navigateTo(SNAKE_LADDER_PATH);
-      });
-    }
-    
-    if (document.createElement("link").relList && document.createElement("link").relList.supports("prefetch")) {
-      const prefetchLudo = document.createElement("link");
-      prefetchLudo.rel = "prefetch";
-      prefetchLudo.href = LUDO_PATH;
-      document.head.appendChild(prefetchLudo);
-      
-      const prefetchSnake = document.createElement("link");
-      prefetchSnake.rel = "prefetch";
-      prefetchSnake.href = SNAKE_LADDER_PATH;
-      document.head.appendChild(prefetchSnake);
-    }
-    
-    const allGameBtns = [ludoButton, snakeButton].filter(Boolean);
-    allGameBtns.forEach(btn => {
-      btn.setAttribute("tabindex", "0");
-    });
-  })();
 </script>
 </body>
 </html>
