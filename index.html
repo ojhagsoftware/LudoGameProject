@@ -14,7 +14,7 @@
 
   <div id="SelectionBox">
     <div class="GameCard" id="LudoGameCard">
-      <button class="GameBtns" id="btnLudo">
+      <button class="GameBtns" id="btnLudo" onclick="window.location.href='LudoSelectionPage/LudoSelectionIndex.html'">
           <div class="GameIcons">🏆🎲</div>
           <h2 class="CardHead">LUDO</h2>
       </button>
@@ -22,14 +22,13 @@
 
     <!-- LADDER AND SNAKE CARD / BUTTON -->
     <div class="GameCard" id="SnakeGameCard">
-      <button class="GameBtns" id="btnSnake">
+      <button class="GameBtns" id="btnSnake" onclick="window.location.href='SnakeSelectionPage/SnakeSelectionIndex.html'">
           <div class="GameIcons">🐍🪜</div>
           <h2 class="CardHead">LADDER & SNAKE</h2>
       </button>
     </div>
   </div>
   
-<script type="module" src="script.js"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

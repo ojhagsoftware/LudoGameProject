@@ -8,15 +8,17 @@
     <link rel="stylesheet" href="DiceStyle.css">
 </head>
 <body>
-    <div id="options-screen">
-        <button class="menu-exit-btn" onclick="goToParentFolder()">&#10140;</button>
-        <h1>Snakes & Ladders</h1>
-        <div class="menu">
-            <button class="btn" onclick="initGame('bot')">🤖 Play with Bot</button>
-            <button class="btn" onclick="initGame('local')">👥 Play with Friend (Local)</button>
-            <button class="btn" id="online-btn" onclick="showOnlineScreen()">
-                🌐 Play Online (<span id="online-count">0</span> Online)
-            </button>
+    <div id="MainBody">
+        <div id="options-screen">
+            <button class="menu-exit-btn" onclick="goToParentFolder()">&#10140;</button>
+            <h1>Snakes & Ladders</h1>
+            <div class="menu">
+                <button class="btn" onclick="initGame('bot')">🤖 Play with Bot</button>
+                <button class="btn" onclick="initGame('local')">👥 Play with Friend (Local)</button>
+                <button class="btn" id="online-btn" onclick="showOnlineScreen()">
+                    🌐 Play Online (<span id="online-count">0</span> Online)
+                </button>
+            </div>
         </div>
     </div>
     <div id="online-screen" class="hidden">
@@ -26,6 +28,7 @@
         </div>
         <button class="btn secondary" onclick="backToMenu()">Back</button>
     </div>
+
     <div id="game-container" class="hidden">
         <button class="back-btn" onclick="exitToMenu()">&#10140;</button>
         <div id="board">

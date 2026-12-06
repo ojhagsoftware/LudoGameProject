@@ -3,23 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snakes and Ladders - Pro</title>
-    <link rel="stylesheet" href="LudoStyle.css">
+    <title>LUDO</title>
+    <link rel="icon" href="icons/icon_192.png" type="image/x-icon">
+    <link rel="stylesheet" href="SnakeSelectionStyle.css">
 </head>
 <body>
-
-    <div id="options-screen">
-        <button class="menu-exit-btn" onclick="goToParentFolder()">&#10140;</button>
-        <h1>Snakes & Ladders</h1>
-        <div class="menu">
-            <button class="btn" onclick="initGame('bot')">🤖 Play with Bot</button>
-            <button class="btn" onclick="initGame('local')">👥 Play with Friend (Local)</button>
-            <button class="btn" id="online-btn" onclick="showOnlineScreen()">
-                🌐 Play Online (<span id="online-count">0</span> Online)
-            </button>
+    <div id="MainBody">
+        <div id="options-screen">
+            <button class="menu-exit-btn" onclick="goToParentFolder()">&#10140;</button>
+            <h1>Snakes & Ladders</h1>
+            <div class="menu">
+                <button class="btn" onclick="initGame('bot')">🤖 Play with Bot</button>
+                <button class="btn" onclick="initGame('local')">👥 Play with Friend (Local)</button>
+                <button class="btn" id="online-btn" onclick="showOnlineScreen()">
+                    🌐 Play Online (<span id="online-count">0</span> Online)
+                </button>
+            </div>
         </div>
     </div>
-
     <div id="online-screen" class="hidden">
         <h2>Online Lobby</h2>
         <div id="requests-list">
@@ -31,7 +32,7 @@
     <div id="game-container" class="hidden">
         <button class="back-btn" onclick="exitToMenu()">&#10140;</button>
         <div id="board">
-            <img src="https://raw.githubusercontent.com/ojhag2023/Ludo-Materials/main/LudoBoard.jpg" alt="Board">
+            <img src="https://raw.githubusercontent.com/ojhag2023/Ludo-Materials/main/Ladder and Snake.jpg" alt="Board">
             
             <div class="dice-wrapper" id="dice-wrapper">
                 <div class="dice" id="dice" onclick="rollDice()">
@@ -45,7 +46,6 @@
             </div>
         </div>
     </div>
-
-    <script src="LudoScript.js"></script>
+    <script src="DiceScript.js"></script>    
 </body>
 </html>

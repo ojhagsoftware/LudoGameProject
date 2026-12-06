@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo Selection</title>
+    <link rel="icon" href="../icons/icon_192.png" type="image/x-icon">
+    <link rel="stylesheet" href="LudoSelectionStyle.css">
+</head>
+<body>
+    <div id="MainBody">
+        <div id="MainHead">
+            <button id="btnBack" onclick="window.location.href='../index.html'">&#11013;</button>
+            <h1 id="GameSelectionHead">Select Game Mode</h1>
+            <div></div>
+        </div>
+        <div id="ButtonBox">
+            <button class="btnGameSelection" onclick="window.location.href='../LudoGamePage/PlayWithBotPage/PlayWithBotIndex.html'">🤖 Play with Bot</button>
+            <button class="btnGameSelection" onclick="window.location.href='../LudoGamePage/PlayWithFriendPage/PlayWithFriendIndex.html'">👥 Play with Friend (Local)</button>
+            <button class="btnGameSelection" id="online-btn" onclick="window.location.href='../LudoGamePage/PlayOnlinePage/PlayOnlineIndex.html'">🌐 Play Online (<span id="online-count">0</span> Online)</button>
+        </div>
+    </div>
+    
+    <script src="LudoScript.js"></script>
+</body>
+</html>

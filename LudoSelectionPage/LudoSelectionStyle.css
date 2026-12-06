@@ -1,0 +1,66 @@
+body {
+    margin: 0; 
+    background: linear-gradient(135deg, #333, #555);
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    height: 100vh; 
+    font-family: 'Segoe UI', sans-serif; 
+    overflow: hidden;
+}
+#MainBody {
+    width: 70%;
+    background: linear-gradient(135deg, #700, #500);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+#MainHead {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+#btnBack {
+    font-size: 40px;
+    font-weight: bold;
+    color: #ff0;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+#btnBack:hover {
+    color: #0f0;
+    font-size: 44px;
+}
+#GameSelectionHead {
+    color: #ff0;
+    font-size: 32px;
+    text-shadow: 1px 1px 2px #000;
+}
+#ButtonBox {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 20px;
+}
+.btnGameSelection {
+    text-align: center;
+    padding: 10px 0;
+    border-radius: 10px;
+    color: #fff;
+    background: linear-gradient(180deg, #060, #080, #060);
+    cursor: pointer;
+    border: none;
+    font-size: 16px;    
+}
+.btnGameSelection:hover {
+    color: #ff0;
+    background: linear-gradient(180deg, #040, #060, #040);    
+}
+

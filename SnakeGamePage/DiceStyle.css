@@ -11,6 +11,10 @@ body {
     display: flex; justify-content: center; align-items: center;
     height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden;
 }
+#MainBody {
+    width: 60%;
+    background: linear-gradient(135deg, #070, #050);
+}
 
 .hidden { display: none !important; }
 
