@@ -1,149 +1,67 @@
-:root {
-    --board-size: 90vh;
-    --dice-size: 10vh; 
-    --pip-size: 1.5vh;
-    --translate-z: 5vh; 
-    --active-dice-bg: #ffffff; 
-}
-
 body {
-    margin: 0; background-color: #1a1a1a;
-    display: flex; justify-content: center; align-items: center;
-    height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden;
+    margin: 0; 
+    background: linear-gradient(135deg, #333, #555);
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    height: 100vh; 
+    font-family: 'Segoe UI', sans-serif; 
+    overflow: hidden;
 }
 #MainBody {
-    width: 60%;
-    background: linear-gradient(135deg, #070, #050);
+    width: 70%;
+    background: linear-gradient(135deg, #700, #500);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh;
+    border-radius: 20px;
 }
-
-.hidden { display: none !important; }
-
-/* Screens */
-#options-screen, #online-screen {
-    position: absolute; width: 100%; height: 100%;
-    background: radial-gradient(circle, #2c3e50, #000);
-    z-index: 1000; display: flex; flex-direction: column; 
-    justify-content: center; align-items: center; color: white;
+#MainHead {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
 }
-
-.btn { 
-    padding: 15px 40px; margin: 10px; font-size: 1.2rem; cursor: pointer; 
-    border-radius: 50px; border: none; background: #27ae60; color: white; 
-    transition: 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-}
-.btn:hover { background: #2ecc71; transform: translateY(-3px); }
-.btn.secondary { background: #7f8c8d; }
-
-/* Game Area */
-#game-container { position: relative; }
-#board {
-    height: var(--board-size); aspect-ratio: 1/1;
-    position: relative; perspective: 200vh;
-    border: 1vh solid #1e8449; box-sizing: border-box; background: #27ae60;
-}
-#board img { width: 100%; height: 100%; position: absolute; pointer-events: none;}
-
-/* Tokens */
-.goti {
-    z-index: 50;
-    width: 4.5vh; height: 4.5vh; border-radius: 50%;
-    position: absolute; z-index: 50; border: 2px solid rgba(255,255,255,0.8);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
-    transform: translate(-50%, -50%); cursor: pointer;
-}
-.p1-goti { background: #ff4d4d; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
-.p2-goti { background: #3399ff; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
-
-.can-move {
-    box-shadow: 0 0 20px 8px #fff;
-    animation: pulse 0.8s infinite alternate;
-    z-index: 60;
-}
-@keyframes pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.2); } }
-
-/* Dice CSS (Same as before, ensures dots are correct) */
-.dice-wrapper {
-    position: absolute; 
-    width: var(--dice-size); 
-    height: var(--dice-size);
-    top: 50%; 
-    left: 50%; 
-    margin: -5vh 0 0 -5vh;
-    transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1); 
-    z-index: 20; /* Lower than .goti (which is 50) */
-}
-.dice { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(0.17, 0.67, 0.83, 1); cursor: pointer; }
-.face { 
-    position: absolute; width: 100%; height: 100%; 
-    background: var(--active-dice-bg); border: 1px solid #999; 
-    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); 
-    padding: 10%; box-sizing: border-box; border-radius: 15%;
-}
-.pip { width: var(--pip-size); height: var(--pip-size); background: #333; border-radius: 50%; align-self: center; justify-self: center; }
-
-/* Fixed Pip Grids */
-.one .pip { grid-area: 2/2; }
-.two .pip:nth-child(1) { grid-area: 1/1; } .two .pip:nth-child(2) { grid-area: 3/3; }
-.three .pip:nth-child(1) { grid-area: 1/1; } .three .pip:nth-child(2) { grid-area: 2/2; } .three .pip:nth-child(3) { grid-area: 3/3; }
-.four .pip:nth-child(1) { grid-area: 1/1; } .four .pip:nth-child(2) { grid-area: 1/3; } .four .pip:nth-child(3) { grid-area: 3/1; } .four .pip:nth-child(4) { grid-area: 3/3; }
-.five .pip:nth-child(1) { grid-area: 1/1; } .five .pip:nth-child(2) { grid-area: 1/3; } .five .pip:nth-child(3) { grid-area: 2/2; } .five .pip:nth-child(4) { grid-area: 3/1; } .five .pip:nth-child(5) { grid-area: 3/3; }
-.six .pip:nth-child(1) {grid-area:1/1} .six .pip:nth-child(2) {grid-area:1/3} .six .pip:nth-child(3) {grid-area:2/1} .six .pip:nth-child(4) {grid-area:2/3} .six .pip:nth-child(5) {grid-area:3/1} .six .pip:nth-child(6) {grid-area:3/3}
-
-.front  { transform: rotateY(0deg)   translateZ(var(--translate-z)); } 
-.back   { transform: rotateY(180deg) translateZ(var(--translate-z)); } 
-.right  { transform: rotateY(90deg)  translateZ(var(--translate-z)); } 
-.left   { transform: rotateY(-90deg) translateZ(var(--translate-z)); } 
-.top    { transform: rotateX(90deg)  translateZ(var(--translate-z)); } 
-.bottom { transform: rotateX(-90deg) translateZ(var(--translate-z)); }
-
-.back-btn {
-    position: absolute;
-    left: -6vh; /* Adjust based on your preference */
-    top: 2vh;
-    background: #e74c3c;
-    color: white;
+#btnBack {
+    font-size: 40px;
+    font-weight: bold;
+    color: #ff0;
+    background: none;
     border: none;
-    border-radius: 50%;
-    width: 5vh;
-    height: 5vh;
-    font-size: 2.5vh;
     cursor: pointer;
+}
+#btnBack:hover {
+    color: #0f0;
+    font-size: 44px;
+}
+#GameSelectionHead {
+    color: #ff0;
+    font-size: 32px;
+    text-shadow: 1px 1px 2px #000;
+}
+#ButtonBox {
+    width: 100%;
     display: flex;
-    justify-content: center;
-    align-items: center;
-    transform: rotate(180deg); /* Flips the arrow to point left */
-    transition: 0.3s;
-    z-index: 100;
+    flex-direction: column;
+    padding: 10px;
+    gap: 20px;
 }
-
-.back-btn:hover {
-    background: #c0392b;
-    transform: rotate(180deg) scale(1.1);
-}
-
-/* Styling for the Exit button on the Options Screen */
-.menu-exit-btn {
-    position: absolute;
-    left: 30px;
-    top: 30px;
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
-    border: 2px solid white;
-    border-radius: 50%;
-    width: 60px;
-    height: 60px;
-    font-size: 30px;
+.btnGameSelection {
+    text-align: center;
+    padding: 10px 0;
+    border-radius: 10px;
+    color: #fff;
+    background: linear-gradient(180deg, #060, #080, #060);
     cursor: pointer;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transform: rotate(180deg); /* Points arrow left */
-    transition: 0.3s;
-    z-index: 1100;
+    border: none;
+    font-size: 16px;    
+}
+.btnGameSelection:hover {
+    color: #ff0;
+    background: linear-gradient(180deg, #040, #060, #040);    
 }
 
-.menu-exit-btn:hover {
-    background: white;
-    color: #2c3e50;
-    transform: rotate(180deg) scale(1.1);
-}

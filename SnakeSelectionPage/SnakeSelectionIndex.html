@@ -3,49 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LUDO</title>
-    <link rel="icon" href="icons/icon_192.png" type="image/x-icon">
+    <title>Ludo Selection</title>
+    <link rel="icon" href="../icons/icon_192.png" type="image/x-icon">
     <link rel="stylesheet" href="SnakeSelectionStyle.css">
 </head>
 <body>
     <div id="MainBody">
-        <div id="options-screen">
-            <button class="menu-exit-btn" onclick="goToParentFolder()">&#10140;</button>
-            <h1>Snakes & Ladders</h1>
-            <div class="menu">
-                <button class="btn" onclick="initGame('bot')">🤖 Play with Bot</button>
-                <button class="btn" onclick="initGame('local')">👥 Play with Friend (Local)</button>
-                <button class="btn" id="online-btn" onclick="showOnlineScreen()">
-                    🌐 Play Online (<span id="online-count">0</span> Online)
-                </button>
-            </div>
+        <div id="MainHead">
+            <button id="btnBack" onclick="window.location.href='../index.html'">&#11013;</button>
+            <h1 id="GameSelectionHead">Select Game Mode</h1>
+            <div></div>
         </div>
-    </div>
-    <div id="online-screen" class="hidden">
-        <h2>Online Lobby</h2>
-        <div id="requests-list">
-            <p>Looking for friends...</p>
+        <div id="ButtonBox">
+            <button class="btnGameSelection" onclick="window.location.href='../SnakeGamePage/PlayWithBotPage/PlayWithBotIndex.html'">🤖 Play with Bot</button>
+            <button class="btnGameSelection" onclick="window.location.href='../SnakeGamePage/PlayWithFriendPage/PlayWithFriendIndex.html'">👥 Play with Friend (Local)</button>
+            <button class="btnGameSelection" id="online-btn" onclick="window.location.href='../SnakeGamePage/PlayOnlinePage/PlayOnlineIndex.html'">🌐 Play Online (<span id="online-count">0</span> Online)</button>
         </div>
-        <button class="btn secondary" onclick="backToMenu()">Back</button>
-    </div>
-
-    <div id="game-container" class="hidden">
-        <button class="back-btn" onclick="exitToMenu()">&#10140;</button>
-        <div id="board">
-            <img src="https://raw.githubusercontent.com/ojhag2023/Ludo-Materials/main/Ladder and Snake.jpg" alt="Board">
-            
-            <div class="dice-wrapper" id="dice-wrapper">
-                <div class="dice" id="dice" onclick="rollDice()">
-                    <div class="face front one"><span class="pip"></span></div>
-                    <div class="face back six"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                    <div class="face right two"><span class="pip"></span><span class="pip"></span></div>
-                    <div class="face left five"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                    <div class="face top three"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                    <div class="face bottom four"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script src="DiceScript.js"></script>    
+    </div>    
 </body>
 </html>
