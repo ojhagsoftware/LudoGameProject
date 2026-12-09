@@ -23,8 +23,7 @@ const SoundEngine = (function() {
     function play(name) {
         if (isMuted) return;
         if (!sounds[name]) return;
-        
-        sounds[name].currentTime = 0; 
+        sounds[name].currentTime = 0;
         sounds[name].play().catch(e => {});
     }
 
@@ -56,7 +55,7 @@ const PATHS = {
 };
 
 let state = {
-    activeOrder: [1], 
+    activeOrder: [1],
     turnIndex: 0,
     tokens: { 1: [-1, -1, -1, -1] },
     rolling: false,
@@ -65,7 +64,9 @@ let state = {
     currentX: 0,
     currentY: 0,
     gameOver: false,
-    started: false
+    started: false,
+    finishedPlayers: [],   // ids of players who completed all 4 tokens
+    ranking: []            // ordered ids of finished players
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -93,11 +94,13 @@ function startGame() {
     state.rolling = false;
     state.gameOver = false;
     state.started = true;
+    state.finishedPlayers = [];
+    state.ranking = [];
 
     document.querySelectorAll('.ps-box input').forEach(cb => cb.disabled = true);
     document.getElementById('start-btn').classList.add('hidden');
     document.getElementById('reset-btn').classList.remove('hidden');
-    
+
     document.getElementById('progress-panel').classList.remove('hidden');
     [1, 2, 3, 4].forEach(id => {
         const el = document.getElementById(`prog-${id}`);
@@ -126,10 +129,12 @@ function resetGame() {
     state.consecutiveSixes = 0;
     state.activeOrder = [1];
     state.tokens = { 1: [-1, -1, -1, -1] };
+    state.finishedPlayers = [];
+    state.ranking = [];
 
     document.querySelectorAll('.ps-box input').forEach(cb => {
         cb.disabled = false;
-        if (cb.id === 'chk-red') cb.disabled = true; 
+        if (cb.id === 'chk-red') cb.disabled = true;
     });
     document.getElementById('reset-btn').classList.add('hidden');
     document.getElementById('start-btn').classList.remove('hidden');
@@ -146,7 +151,7 @@ function resetGame() {
 function toggleMute() {
     const isMuted = SoundEngine.toggleMute();
     const btn = document.getElementById('mute-btn');
-    
+
     if (isMuted) {
         btn.innerText = '🔇';
         btn.classList.add('muted');
@@ -187,10 +192,10 @@ function getGridCoords(squareNum, player, tokenIdx, pathIdx) {
         };
         squareNum = baseSquares[player][tokenIdx];
     }
-    
+
     const row = Math.floor((squareNum - 1) / 15);
     const col = (squareNum - 1) % 15;
-    
+
     let leftPct = ((col + 0.5) / 15) * 100;
     let topPct = ((row + 0.5) / 15) * 100;
 
@@ -216,21 +221,21 @@ function placeToken(player, index, pathIdx) {
     const [left, top] = getGridCoords(squareNum, player, index, pathIdx);
     el.style.left = `${left}%`;
     el.style.top  = `${top}%`;
-    
-    updateProgress(); 
+
+    updateProgress();
 }
 
 function updateProgress() {
     state.activeOrder.forEach(id => {
         const arr = state.tokens[id];
         let totalProgress = 0;
-        
+
         arr.forEach(pathIdx => {
             if (pathIdx >= 0) {
                 totalProgress += (pathIdx + 1);
             }
         });
-        
+
         const percent = ((totalProgress / 228) * 100).toFixed(1);
         const el = document.getElementById(`prog-${id}`);
         if (el) {
@@ -242,7 +247,9 @@ function updateProgress() {
 // ---------- Dice ----------
 function rollDice() {
     if (!state.started || state.gameOver || state.rolling || state.lastRoll > 0) return;
-    if (PLAYERS[getCurrentPlayer()].isBot) return;
+    const cp = getCurrentPlayer();
+    if (!cp || PLAYERS[cp].isBot) return;
+    if (state.finishedPlayers.includes(cp)) return;
 
     state.rolling = true;
     clearGlow();
@@ -300,7 +307,7 @@ async function executeThreeSixesPenalty() {
         placeToken(playerId, furthestIdx, -1);
         SoundEngine.play('penalty');
         showMessage("Penalty!", `${PLAYERS[playerId].name} rolled three 6s in a row. The furthest piece is sent back to base!`, true);
-        await new Promise(r => setTimeout(r, 1500)); 
+        await new Promise(r => setTimeout(r, 1500));
     }
 
     state.consecutiveSixes = 0;
@@ -314,7 +321,7 @@ function getMovableMoves(playerId) {
     const result = [];
     arr.forEach((pathIdx, i) => {
         if (pathIdx >= 56) return;
-        
+
         if (pathIdx === -1 && state.lastRoll === 6) {
             result.push({ index: i, destination: 0 });
         } else if (pathIdx >= 0) {
@@ -329,6 +336,9 @@ function getMovableMoves(playerId) {
 
 async function highlightPossibleMoves() {
     const playerId = getCurrentPlayer();
+    if (!playerId) return;
+    if (state.finishedPlayers.includes(playerId)) { advanceTurn(); return; }
+
     const moves = getMovableMoves(playerId);
 
     if (moves.length === 0) {
@@ -359,6 +369,7 @@ async function highlightPossibleMoves() {
 async function handleTokenClick(playerId, tokenIndex, isAuto = false) {
     if (!state.started || state.gameOver) return;
     if (playerId !== getCurrentPlayer() || state.rolling) return;
+    if (state.finishedPlayers.includes(playerId)) return;
 
     const el = document.getElementById(`p${playerId}-t${tokenIndex}`);
     if (!isAuto && !el.classList.contains('can-move')) return;
@@ -369,7 +380,7 @@ async function handleTokenClick(playerId, tokenIndex, isAuto = false) {
     const arr = state.tokens[playerId];
     const currentPathIdx = arr[tokenIndex];
     let getBonusTurn = false;
-    
+
     const targetPathIdx = (currentPathIdx === -1) ? 0 : currentPathIdx + state.lastRoll;
 
     for (let s = currentPathIdx + 1; s <= targetPathIdx; s++) {
@@ -381,25 +392,67 @@ async function handleTokenClick(playerId, tokenIndex, isAuto = false) {
 
     if (checkCollision(playerId, arr[tokenIndex])) getBonusTurn = true;
 
+    // ---------- Player completion check ----------
     if (arr[tokenIndex] === 56) {
         getBonusTurn = true;
         SoundEngine.play('home');
-        if (arr.every(v => v === 56)) {
-            state.gameOver = true;
-            SoundEngine.play('win');
-            showMessage("Victory!", `${PLAYERS[playerId].name} has won the game!`, false, () => {
-                resetGame();
-            });
-            return;
+
+        const allHome = arr.every(v => v === 56);
+        if (allHome) {
+            // Register this player as finished (only once)
+            if (!state.finishedPlayers.includes(playerId)) {
+                state.finishedPlayers.push(playerId);
+                state.ranking.push(playerId);
+
+                const place = state.ranking.length;
+                const placeLabel = place === 1 ? '1st' : place === 2 ? '2nd' : place === 3 ? '3rd' : place + 'th';
+
+                const remaining = state.activeOrder.filter(p => !state.finishedPlayers.includes(p));
+
+                // Reset turn state BEFORE any branching
+                state.lastRoll = 0;
+                state.consecutiveSixes = 0;
+                state.rolling = false;
+
+                if (remaining.length <= 1) {
+                    // ---- GAME OVER ----
+                    if (remaining.length === 1) {
+                        state.ranking.push(remaining[0]);
+                    }
+                    state.gameOver = true;
+                    SoundEngine.play('win');
+
+                    const rankText = state.ranking.map((p, i) => {
+                        const lbl = i === 0 ? '🥇 1st' : i === 1 ? '🥈 2nd' : i === 2 ? '🥉 3rd' : (i + 1) + 'th';
+                        return `${lbl}: ${PLAYERS[p].name}`;
+                    }).join('<br>');
+
+                    showMessage("Game Over!", `Final Ranking:<br><br>${rankText}`, false, () => {
+                        resetGame();
+                    });
+                    return;
+                }
+
+                // ---- CONTINUE: more players remain ----
+                SoundEngine.play('win');
+                showMessage(
+                    "Player Finished!",
+                    `${PLAYERS[playerId].name} finished in ${placeLabel} place!<br>The game continues with the remaining players.`,
+                    true
+                );
+                // Continue with next unfinished player
+                advanceTurn();
+                return;
+            }
         }
     }
+    // ----------------------------------------
 
     const rolledSix = (state.lastRoll === 6);
-    
     if (!rolledSix) {
         state.consecutiveSixes = 0;
     }
-    
+
     state.lastRoll = 0;
     state.rolling = false;
 
@@ -413,11 +466,10 @@ async function handleTokenClick(playerId, tokenIndex, isAuto = false) {
 
 function checkCollision(currentPlayer, currentPathIdx) {
     if (currentPathIdx === 0 || currentPathIdx === 56) return false;
-    
+
     let hasKilled = false;
     const currentSquareNum = PATHS[currentPlayer][currentPathIdx];
 
-    // No killing on Star squares
     if (STARS.includes(currentSquareNum)) {
         return false;
     }
@@ -427,7 +479,6 @@ function checkCollision(currentPlayer, currentPathIdx) {
         state.tokens[op].forEach((opPathIdx, idx) => {
             if (opPathIdx >= 0) {
                 const opSquareNum = PATHS[op][opPathIdx];
-                // Opponents sitting on a star are also immune
                 if (opSquareNum === currentSquareNum && !STARS.includes(opSquareNum)) {
                     state.tokens[op][idx] = -1;
                     placeToken(op, idx, -1);
@@ -440,10 +491,28 @@ function checkCollision(currentPlayer, currentPathIdx) {
     return hasKilled;
 }
 
+// ---------- Turn management: skip finished players ----------
 function advanceTurn() {
     state.lastRoll = 0;
     state.consecutiveSixes = 0;
-    state.turnIndex = (state.turnIndex + 1) % state.activeOrder.length;
+
+    const total = state.activeOrder.length;
+    if (total === 0) return;
+
+    let nextIndex = (state.turnIndex + 1) % total;
+    let guard = 0;
+    while (state.finishedPlayers.includes(state.activeOrder[nextIndex]) && guard < total) {
+        nextIndex = (nextIndex + 1) % total;
+        guard++;
+    }
+
+    // If every player is finished, end the game
+    if (guard >= total) {
+        state.gameOver = true;
+        return;
+    }
+
+    state.turnIndex = nextIndex;
     updateDiceColor();
     maybeRunBotTurn();
 }
@@ -451,9 +520,19 @@ function advanceTurn() {
 function maybeRunBotTurn() {
     if (!state.started || state.gameOver) return;
     const current = getCurrentPlayer();
+    if (!current) return;
+
+    // Skip finished players defensively
+    if (state.finishedPlayers.includes(current)) {
+        advanceTurn();
+        return;
+    }
+
     if (PLAYERS[current].isBot) {
         setTimeout(() => {
             if (state.gameOver || state.lastRoll > 0 || state.rolling) return;
+            const cp = getCurrentPlayer();
+            if (!cp || state.finishedPlayers.includes(cp)) return;
             state.rolling = true;
             clearGlow();
             animateDice();
@@ -467,6 +546,12 @@ function clearGlow() {
 
 function updateDiceColor() {
     if (!state.activeOrder.length) return;
-    const current = getCurrentPlayer();
-    document.documentElement.style.setProperty('--active-dice-bg', PLAYERS[current].color);
+    let current = getCurrentPlayer();
+    if (!current || state.finishedPlayers.includes(current)) {
+        const unfinished = state.activeOrder.find(p => !state.finishedPlayers.includes(p));
+        if (unfinished) current = unfinished;
+    }
+    if (current) {
+        document.documentElement.style.setProperty('--active-dice-bg', PLAYERS[current].color);
+    }
 }

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUDO - Play with Bot</title>
+    <link rel="icon" href="../../icons/icon_192.png" type="image/x-icon">
+    <link rel="stylesheet" href="PlaySnakeOnlineStyle.css">
+</head>
+<body>
+    <div id="game-layout">
+        <!-- LEFT CONTROLS -->
+        <div id="left-controls">
+            <button class="back-btn" onclick="window.location.href = '../../SnakeSelectionPage/SnakeSelectionIndex.html';">&#10140;</button>
+
+            <button class="control-btn" id="play-pause-btn" onclick="togglePlayPause()" title="Play / Pause">▶</button>
+            <button class="control-btn" id="reset-btn" onclick="resetGame()" title="Reset Game">⟳</button>
+            <button class="control-btn" id="sound-btn" onclick="toggleSound()" title="Sound On / Off">🔊</button>
+
+            <div class="player-checks">
+                <label class="check-box red-check">
+                    <input type="checkbox" id="chk-red" checked disabled>
+                    <span></span>
+                </label>
+                <label class="check-box blue-check">
+                    <input type="checkbox" id="chk-blue" checked>
+                    <span></span>
+                </label>
+                <label class="check-box yellow-check">
+                    <input type="checkbox" id="chk-yellow">
+                    <span></span>
+                </label>
+                <label class="check-box green-check">
+                    <input type="checkbox" id="chk-green">
+                    <span></span>
+                </label>
+            </div>
+
+            <div class="progress-list" id="progress-list">
+                <!-- Progress bars injected by JS -->
+            </div>
+        </div>
+
+        <!-- BOARD -->
+        <div id="board-area">
+            <div id="board">
+                <img src="https://raw.githubusercontent.com/ojhag2023/Ludo-Materials/main/Ladder and Snake.jpg" alt="Board">
+                <div class="dice-wrapper" id="dice-wrapper">
+                    <div class="dice" id="dice" onclick="rollDice()">
+                        <div class="face front one"><span class="pip"></span></div>
+                        <div class="face back six"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="face right two"><span class="pip"></span><span class="pip"></span></div>
+                        <div class="face left five"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="face top three"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="face bottom four"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PIECES -->
+        <div id="right-pieces">
+            <div class="piece-group" id="pieces-red">
+                <div class="home-piece red-piece"></div>
+                <div class="home-piece red-piece"></div>
+            </div>
+            <div class="piece-group" id="pieces-blue">
+                <div class="home-piece blue-piece"></div>
+                <div class="home-piece blue-piece"></div>
+            </div>
+            <div class="piece-group hidden" id="pieces-yellow">
+                <div class="home-piece yellow-piece"></div>
+                <div class="home-piece yellow-piece"></div>
+            </div>
+            <div class="piece-group hidden" id="pieces-green">
+                <div class="home-piece green-piece"></div>
+                <div class="home-piece green-piece"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../Message-1.js"></script>
+    <script src="SnakeBotEngine.js"></script>
+    <script src="PlaySnakeOnlineScript.js"></script>    
+</body>
+</html>

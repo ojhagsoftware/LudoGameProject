@@ -1,0 +1,456 @@
+:root {
+    --board-size: 80vh;
+    --dice-size: 10vh; 
+    --pip-size: 1.5vh;
+    --translate-z: 5vh; 
+    --active-dice-bg: #ffffff; 
+}
+
+body {
+    margin: 0; background-color: #1a1a1a;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden;
+}
+
+.hidden { display: none !important; }
+
+#game-layout {
+    display: flex;
+    align-items: center;
+    gap: 3vh;
+    height: 100vh;
+}
+
+/* ---------- LEFT CONTROLS ---------- */
+#left-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2vh;
+}
+
+.back-btn,
+.control-btn {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 6vh;
+    height: 6vh;
+    font-size: 3vh;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: 0.3s;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+}
+
+.back-btn { transform: rotate(180deg); }
+.back-btn:hover { background: #c0392b; transform: rotate(180deg) scale(1.1); }
+
+.control-btn { background: #34495e; }
+.control-btn:hover { background: #2c3e50; transform: scale(1.1); }
+
+.player-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vh;
+    margin-top: 1vh;
+}
+
+.check-box {
+    width: 5vh;
+    height: 5vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.check-box input { display: none; }
+.check-box input:disabled + span { opacity: 0.4; cursor: not-allowed; }
+
+.check-box span {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-sizing: border-box;
+    transition: 0.25s;
+}
+
+.red-check    span { border: 0.6vh solid #e74c3c; background: #e74c3c; box-shadow: 0 0 15px #e74c3c; opacity: 1 !important; }
+.blue-check   span { border: 0.6vh solid #3498db; }
+.yellow-check span { border: 0.6vh solid #f1c40f; }
+.green-check  span { border: 0.6vh solid #2ecc71; }
+
+.blue-check   input:checked + span { background: #3498db; box-shadow: 0 0 15px #3498db; }
+.yellow-check input:checked + span { background: #f1c40f; box-shadow: 0 0 15px #f1c40f; }
+.green-check  input:checked + span { background: #2ecc71; box-shadow: 0 0 15px #2ecc71; }
+
+/* ---------- BOARD ---------- */
+#board-area { display: flex; justify-content: center; align-items: center; }
+#board {
+    height: var(--board-size); aspect-ratio: 1/1;
+    position: relative; perspective: 200vh;
+    border: 1vh solid #1e8449; box-sizing: border-box; background: #27ae60;
+}
+#board img { width: 100%; height: 100%; position: absolute; pointer-events: none;}
+
+/* ---------- RIGHT PIECES ---------- */
+#right-pieces {
+    display: flex;
+    flex-direction: column;
+    gap: 2vh;
+    align-items: center;
+}
+
+.piece-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6vh;
+    padding: 0.8vh;
+    border-radius: 1vh;
+    background: rgba(255,255,255,0.06);
+}
+
+.home-piece {
+    width: 3.5vh;
+    height: 3.5vh;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    cursor: pointer;
+}
+
+.red-piece    { background: #ff4d4d; }
+.blue-piece   { background: #3399ff; }
+.yellow-piece { background: #f1c40f; }
+.green-piece  { background: #2ecc71; }
+
+/* ---------- Tokens on board ---------- */
+.goti {
+    width: 4.5vh; height: 4.5vh; border-radius: 50%;
+    position: absolute; z-index: 50; border: 2px solid rgba(255,255,255,0.8);
+    transition: left 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), 
+                top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                transform 0.3s ease, opacity 0.3s ease; 
+    transform: translate(-50%, -50%); cursor: pointer;
+}
+
+/* In friend mode every active color is human, so all tokens accept clicks.
+   (Only the .can-move class still gates which tokens actually respond.) */
+.p1-goti, .p2-goti, .p3-goti, .p4-goti { pointer-events: auto; }
+
+/* Blinking Animation for board pieces */
+.can-move {
+    box-shadow: 0 0 20px 8px #fff !important;
+    animation: blink-move 0.6s infinite alternate;
+    z-index: 60;
+}
+
+@keyframes blink-move { 
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.15); } 
+}
+
+/* Blinking Animation for dark room pieces so they remain clickable */
+.can-move-dark {
+    animation: blink-dark-safe 0.6s infinite alternate;
+    box-shadow: 0 0 15px 5px #fff !important;
+    border-color: #fff !important;
+}
+
+@keyframes blink-dark-safe {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0.5; transform: scale(1.05); }
+}
+
+/* ---------- Dice ---------- */
+.dice-wrapper {
+    position: absolute; 
+    width: var(--dice-size); 
+    height: var(--dice-size);
+    top: 50%; left: 50%; 
+    margin: -5vh 0 0 -5vh;
+    transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1); 
+    z-index: 20;
+}
+.dice { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(0.17, 0.67, 0.83, 1); cursor: pointer; }
+.face { 
+    position: absolute; width: 100%; height: 100%; 
+    background: var(--active-dice-bg); border: 1px solid #999; 
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); 
+    padding: 10%; box-sizing: border-box; border-radius: 15%;
+}
+.pip { width: var(--pip-size); height: var(--pip-size); background: #333; border-radius: 50%; align-self: center; justify-self: center; }
+
+.one .pip { grid-area: 2/2; }
+.two .pip:nth-child(1) { grid-area: 1/1; } .two .pip:nth-child(2) { grid-area: 3/3; }
+.three .pip:nth-child(1) { grid-area: 1/1; } .three .pip:nth-child(2) { grid-area: 2/2; } .three .pip:nth-child(3) { grid-area: 3/3; }
+.four .pip:nth-child(1) { grid-area: 1/1; } .four .pip:nth-child(2) { grid-area: 1/3; } .four .pip:nth-child(3) { grid-area: 3/1; } .four .pip:nth-child(4) { grid-area: 3/3; }
+.five .pip:nth-child(1) { grid-area: 1/1; } .five .pip:nth-child(2) { grid-area: 1/3; } .five .pip:nth-child(3) { grid-area: 2/2; } .five .pip:nth-child(4) { grid-area: 3/1; } .five .pip:nth-child(5) { grid-area: 3/3; }
+.six .pip:nth-child(1) {grid-area:1/1} .six .pip:nth-child(2) {grid-area:1/3} .six .pip:nth-child(3) {grid-area:2/1} .six .pip:nth-child(4) {grid-area:2/3} .six .pip:nth-child(5) {grid-area:3/1} .six .pip:nth-child(6) {grid-area:3/3}
+
+.front  { transform: rotateY(0deg)   translateZ(var(--translate-z)); } 
+.back   { transform: rotateY(180deg) translateZ(var(--translate-z)); } 
+.right  { transform: rotateY(90deg)  translateZ(var(--translate-z)); } 
+.left   { transform: rotateY(-90deg) translateZ(var(--translate-z)); } 
+.top    { transform: rotateX(90deg)  translateZ(var(--translate-z)); } 
+.bottom { transform: rotateX(-90deg) translateZ(var(--translate-z)); }
+
+/* ---------- PROGRESS LIST ---------- */
+.progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8vh;
+    width: 100%;
+    margin-top: 1vh;
+}
+
+.progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 4vh;
+    border-radius: 0.8vh;
+    font-size: 1.8vh;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    transition: opacity 0.3s ease;
+    min-width: 8vh;
+}
+
+.progress-row.dim { opacity: 0.35; }
+
+.progress-row.red-row    { background: #ff4d4d; }
+.progress-row.blue-row   { background: #3399ff; }
+.progress-row.yellow-row { background: #f1c40f; color: #333; text-shadow: none; }
+.progress-row.green-row  { background: #2ecc71; }
+
+/* Reset button accent */
+#reset-btn { background: #8e44ad; }
+#reset-btn:hover { background: #71368a; transform: scale(1.1) rotate(90deg); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1200px) {
+    :root {
+        --board-size: 74vh;
+        --dice-size: 9vh;
+        --pip-size: 1.4vh;
+        --translate-z: 4.5vh;
+    }
+
+    #game-layout { gap: 2vh; }
+
+    .back-btn,
+    .control-btn { width: 5.5vh; height: 5.5vh; font-size: 2.7vh; }
+
+    .check-box { width: 4.5vh; height: 4.5vh; }
+
+    .home-piece { width: 3.2vh; height: 3.2vh; }
+
+    .goti { width: 4vh; height: 4vh; }
+
+    .progress-row { height: 3.6vh; font-size: 1.6vh; }
+}
+
+@media (max-width: 900px) {
+    :root {
+        --board-size: 68vh;
+        --dice-size: 8vh;
+        --pip-size: 1.2vh;
+        --translate-z: 4vh;
+    }
+
+    #game-layout { gap: 1.5vh; }
+
+    #left-controls { gap: 1.4vh; }
+
+    .player-checks { gap: 1vh; }
+
+    .piece-group { gap: 0.4vh; padding: 0.6vh; }
+
+    .goti { width: 3.6vh; height: 3.6vh; }
+
+    .progress-list { gap: 0.6vh; }
+
+    .progress-row { height: 3.2vh; font-size: 1.4vh; min-width: 7vh; }
+}
+
+@media (max-width: 768px) {
+    html, body { overflow: auto; height: auto; }
+
+    body { align-items: flex-start; padding: 1.5vh 0; }
+
+    #game-layout {
+        flex-direction: column;
+        height: auto;
+        width: 100%;
+        gap: 2vh;
+        padding: 0 1.5vh;
+        box-sizing: border-box;
+    }
+
+    #left-controls {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 1.2vh;
+        width: 100%;
+        order: 1;
+    }
+
+    .back-btn,
+    .control-btn { width: 5vh; height: 5vh; font-size: 2.4vh; }
+
+    .player-checks { flex-direction: row; gap: 1vh; margin-top: 0; }
+
+    .check-box { width: 4.2vh; height: 4.2vh; }
+
+    .progress-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.6vh;
+        margin-top: 0;
+        width: auto;
+    }
+
+    .progress-row {
+        height: 3vh;
+        font-size: 1.3vh;
+        padding: 0 1.2vh;
+        min-width: 0;
+        flex: 0 0 auto;
+    }
+
+    #board-area { order: 2; width: 100%; justify-content: center; }
+
+    #board {
+        height: auto;
+        width: min(94vw, 78vh);
+        aspect-ratio: 1 / 1;
+        border-width: 0.6vh;
+    }
+
+    :root {
+        --board-size: min(94vw, 78vh);
+        --dice-size: 8vw;
+        --pip-size: 1.2vw;
+        --translate-z: 4vw;
+    }
+
+    .dice-wrapper {
+        margin: calc(var(--dice-size) / -2) 0 0 calc(var(--dice-size) / -2);
+    }
+
+    .goti { width: min(4.5vw, 4vh); height: min(4.5vw, 4vh); }
+
+    #right-pieces {
+        order: 3;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.2vh;
+        width: 100%;
+    }
+
+    .piece-group { flex-direction: row; gap: 0.6vh; padding: 0.6vh 0.8vh; }
+
+    .home-piece { width: 3.2vh; height: 3.2vh; }
+}
+
+@media (max-width: 420px) {
+    #game-layout { gap: 1.4vh; }
+
+    .back-btn,
+    .control-btn { width: 4.4vh; height: 4.4vh; font-size: 2.1vh; }
+
+    .check-box { width: 3.6vh; height: 3.6vh; }
+
+    .progress-row { height: 2.6vh; font-size: 1.1vh; padding: 0 0.9vh; }
+
+    #board { width: min(96vw, 66vh); }
+
+    :root {
+        --board-size: min(96vw, 66vh);
+        --dice-size: 10vw;
+        --pip-size: 1.5vw;
+        --translate-z: 5vw;
+    }
+
+    .home-piece { width: 2.8vh; height: 2.8vh; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    :root {
+        --board-size: 92vh;
+        --dice-size: 9vh;
+        --pip-size: 1.3vh;
+        --translate-z: 4.5vh;
+    }
+
+    #game-layout {
+        flex-direction: row;
+        height: 100vh;
+        width: 100%;
+        gap: 1.5vh;
+        padding: 0 1vh;
+        box-sizing: border-box;
+    }
+
+    #left-controls {
+        order: 0;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        width: auto;
+        gap: 1.2vh;
+    }
+
+    .player-checks { flex-direction: column; gap: 0.8vh; }
+
+    .progress-list { flex-direction: column; width: 100%; }
+
+    #board-area { order: 0; width: auto; }
+
+    #board { width: var(--board-size); height: var(--board-size); }
+
+    #right-pieces {
+        order: 0;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        width: auto;
+    }
+
+    .piece-group { flex-direction: column; }
+
+    .back-btn,
+    .control-btn { width: 4.5vh; height: 4.5vh; font-size: 2.2vh; }
+
+    .check-box { width: 3.8vh; height: 3.8vh; }
+
+    .progress-row { height: 2.8vh; font-size: 1.2vh; }
+
+    .home-piece { width: 3vh; height: 3vh; }
+}
+
+@media (max-height: 400px) and (orientation: landscape) {
+    :root {
+        --board-size: 94vh;
+        --dice-size: 8vh;
+        --translate-z: 4vh;
+    }
+
+    .back-btn,
+    .control-btn { width: 4vh; height: 4vh; font-size: 2vh; }
+
+    .progress-row { height: 2.4vh; font-size: 1.1vh; }
+}
