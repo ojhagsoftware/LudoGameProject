@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'godhuli-v5'; 
+const CACHE_VERSION = 'godhuli-v6'; 
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
