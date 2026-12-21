@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'godhuli-v8'; // Bumped to force caching of all newly added assets
+const CACHE_VERSION = 'godhuli-v9'; // Bumped to force caching of all newly added assets
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
