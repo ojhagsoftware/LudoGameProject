@@ -1,109 +1,192 @@
-const CACHE_VERSION = 'godhuli-v7'; // Bump version to force refresh
+const CACHE_VERSION = 'godhuli-v8'; // Bumped to force caching of all newly added assets
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
-// Put all page HTML and CSS into precache so they are available immediately after install
+// Core HTML, CSS, JS, Images, and Audio required for full offline play
 const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
+  './style.css',
+  './Message-1.js',
+
+  // Icons & Boards
   './icons/icon_192.png',
   './icons/icon_512.png',
+  './icons/ludo_board.jpg',
+  './icons/snake_board.jpg',
 
-  // Snake
+  // Sound Effects
+  './Sound/dice-roll.mp3',
+  './Sound/game-over.mp3',
+  './Sound/home.mp3',
+  './Sound/kill.mp3',
+  './Sound/move.mp3',
+  './Sound/penalty.mp3',
+  './Sound/start.mp3',
+  './Sound/swallow.mp3',
+  './Sound/win.mp3',
+
+  // Snake Selection
   './SnakeSelectionPage/SnakeSelectionIndex.html',
   './SnakeSelectionPage/SnakeSelectionStyle.css',
+
+  // Snake Game Pages (HTML, CSS, JS, Bot Engine)
   './SnakeGamePage/PlaySnakeWithBotPage/PlaySnakeWithBotIndex.html',
+  './SnakeGamePage/PlaySnakeWithBotPage/PlaySnakeWithBotStyle.css',
+  './SnakeGamePage/PlaySnakeWithBotPage/PlaySnakeWithBotScript.js',
+  './SnakeGamePage/PlaySnakeWithBotPage/SnakeBotEngine.js',
+
   './SnakeGamePage/PlaySnakeWithFriendPage/PlaySnakeWithFriendIndex.html',
+  './SnakeGamePage/PlaySnakeWithFriendPage/PlaySnakeWithFriendStyle.css',
+  './SnakeGamePage/PlaySnakeWithFriendPage/PlaySnakeWithFriendScript.js',
+
   './SnakeGamePage/PlaySnakeOnlinePage/PlaySnakeOnlineIndex.html',
   './SnakeGamePage/PlaySnakeOnlinePage/PlaySnakeOnlineStyle.css',
-  './SnakeGamePage/PlaySnakeWithBotPage/PlaySnakeWithBotStyle.css',
-  './SnakeGamePage/PlaySnakeWithFriendPage/PlaySnakeWithFriendStyle.css',
-  
-  // Ludo
+  './SnakeGamePage/PlaySnakeOnlinePage/PlaySnakeOnlineScript.js',
+  './SnakeGamePage/PlaySnakeOnlinePage/SnakeBotEngine.js',
+
+  // Ludo Selection
   './LudoSelectionPage/LudoSelectionIndex.html',
   './LudoSelectionPage/LudoSelectionStyle.css',
+
+  // Ludo Game Pages (HTML, CSS, JS, Bot Engine)
   './LudoGamePage/PlayLudoWithBotPage/PlayLudoWithBotIndex.html',
+  './LudoGamePage/PlayLudoWithBotPage/PlayLudoWithBotStyle.css',
+  './LudoGamePage/PlayLudoWithBotPage/PlayLudoWithBotScript.js',
+  './LudoGamePage/PlayLudoWithBotPage/LudoBotEngine.js',
+
   './LudoGamePage/PlayLudoWithFriendPage/PlayLudoWithFriendIndex.html',
+  './LudoGamePage/PlayLudoWithFriendPage/PlayLudoWithFriendStyle.css',
+  './LudoGamePage/PlayLudoWithFriendPage/PlayLudoWithFriendScript.js',
+
   './LudoGamePage/PlayLudoOnlinePage/PlayLudoOnlineIndex.html',
   './LudoGamePage/PlayLudoOnlinePage/PlayLudoOnlineStyle.css',
-  './LudoGamePage/PlayLudoWithBotPage/PlayLudoWithBotStyle.css',
-  './LudoGamePage/PlayLudoWithFriendPage/PlayLudoWithFriendStyle.css',
-  
+  './LudoGamePage/PlayLudoOnlinePage/PlayLudoOnlineScript.js',
+  './LudoGamePage/PlayLudoOnlinePage/LudoBotEngine.js'
 ];
 
-// Install Event
+// 1. Install Event: Precache all shell files & assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
+      console.log('[SW] Pre-caching all game files...');
+
+      // Use individual add requests so one missing file doesn't fail the entire install
       await Promise.all(
         SHELL_FILES.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' }))
+          cache
+            .add(new Request(url, { cache: 'reload' }))
             .catch((err) => console.warn('[SW] Could not cache:', url, err))
         )
       );
+
       await self.skipWaiting();
     })()
   );
 });
 
-// Activate Event
+// 2. Activate Event: Clean up old caches and take control immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          // Delete all old caches that are not the current shell/asset cache (no prefix restriction)
           .filter((key) => key !== SHELL_CACHE && key !== ASSET_CACHE)
-          .map((key) => caches.delete(key))
+          .map((key) => {
+            console.log('[SW] Deleting old cache:', key);
+            return caches.delete(key);
+          })
       );
       await self.clients.claim();
     })()
   );
 });
 
-// Fetch Event
+// 3. Fetch Event: Offline-first strategy with background updates
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+
+  // Only handle GET requests
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // Ignore cross-origin requests (e.g., external fonts, APIs, socket servers)
   if (url.origin !== self.location.origin) return;
 
-  // Navigation / HTML: Network First, fallback to cache
+  // A. Navigation / HTML requests: Cache First, fallback to Network
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
+      (async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) {
+          // Optionally update cache in background when online
+          fetch(request)
+            .then((response) => {
+              if (response && response.status === 200) {
+                caches.open(SHELL_CACHE).then((cache) => cache.put(request, response.clone()));
+              }
+            })
+            .catch(() => {}); // Ignore network error when offline
+          return cached;
+        }
+
+        // Not in cache: try network, then fallback to root index.html
+        try {
+          const response = await fetch(request);
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match('./index.html'))
-        )
+        } catch (err) {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
+          return new Response('Offline and page not cached.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
+          });
+        }
+      })()
     );
     return;
   }
 
-  // Assets (CSS/JS/images): Cache First, then network, and cache the result
+  // B. Static Assets (CSS, JS, Images, Audio): Cache First, then Network
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => {
-          // If a CSS/JS request fails, return an empty 404 instead of an unhandled rejection
-          return new Response('', { status: 404 });
-        });
-    })
+    (async () => {
+      // Check shell cache first, then asset cache
+      const cached =
+        (await caches.match(request)) ||
+        (await caches.match(request, { ignoreSearch: true }));
+
+      if (cached) {
+        return cached;
+      }
+
+      // Not cached yet: fetch from network
+      try {
+        const response = await fetch(request);
+
+        // Cache successful responses (including 200 OK and 206 Partial Content for audio)
+        if (
+          response &&
+          (response.status === 200 || response.status === 206) &&
+          response.type === 'basic'
+        ) {
+          const copy = response.clone();
+          caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy));
+        }
+
+        return response;
+      } catch (err) {
+        // Offline fallback for missing assets
+        console.warn('[SW] Asset fetch failed offline:', request.url);
+        return new Response('', { status: 404, statusText: 'Offline Asset Not Found' });
+      }
+    })()
   );
 });
