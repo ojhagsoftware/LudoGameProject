@@ -35,13 +35,12 @@ body {
 #SelectionBox {
     width: 100%;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     gap: 10px;
     padding: 40px 0;
 }
 .GameCard {
     flex: 1;
-    min-width: 210px;
     background: #fff9ef;
     border-radius: 2.5rem;
     transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);

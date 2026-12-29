@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baghchal (With Bot)</title>
+    <link rel="icon" href="../../icons/icon_192.png" type="image/x-icon">
+    <link rel="stylesheet" href="PlayBaghchalWithBotStyle.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="control-panel">
+            <button class="back-btn" onclick="window.location.href = '../../BaghChalSelectionPage/BaghChalSelectionIndex.html';">&#8592;</button>
+            <button id="sound-toggle" class="ctrl-btn">🔊</button>
+            <button id="turn-toggle" class="ctrl-btn">🐐 Human: Goat</button>
+            <button id="reset-btn" class="ctrl-btn">↻ Reset</button>
+            <div id="turn-indicator" class="turn-indicator">Goat's Turn</div>
+            <div id="status-message" class="status-msg"></div>
+            <div id="killed-box" class="killed-box">
+                <div class="killed-title">Killed Goats</div>
+                <div id="killed-pool" class="killed-pool"></div>
+                <div class="killed-count">Count: <span id="killed-count">0</span> / 5</div>
+            </div>
+        </div>
+
+        <div id="board">
+            <img src="../../icons/baghchal_board.png" alt="Board">
+        </div>
+
+        <div id="goat-store">
+            <div class="store-title">Goat Store</div>
+            <div id="goat-pool" class="goat-pool"></div>
+            <div class="store-count">Remaining: <span id="goats-left">20</span></div>
+        </div>
+    </div>
+
+    <script src="../../Message-1.js"></script>
+    <script src="BaghchalBotEngine.js"></script>
+    <script src="PlayBaghchalWithBotScript.js"></script>
+</body>
+</html>
