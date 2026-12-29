@@ -1,27 +1,18 @@
 // PlayBaghchalWithBotScript.js
-// Main game logic and UI.
-// FIXES:
-//  - Tiger can be selected again after moving (renderBoard fully reattaches click handlers
-//    and never drops the piece element reference).
-//  - DOT_POS matches the red circles: the red dots in baghchal_board.png span
-//    roughly 6.7% .. 93.3% (i.e. spacing ~21.65%). Board JS grid now uses that.
-//  - Killed goats box on the left.
-//  - Exact 16-line topology from BotEngine.
-//  - Tiger jump is a single complete move (capture + land).
+// Main game logic and UI for Baghchal with smart bot, real audio files,
+// Start Game button, bot thinking delay, optional capture, and Message-1 win dialog.
 
 (function() {
     const TOTAL_GOATS = 20;
     const MAX_GOAT_KILLS = 5;
+    const BOT_DELAY_MS = 750;
 
-    // ---- Measured red-circle centers in baghchal_board.png ----
-    // Leftmost red dot center ~ 6.7% of board width; rightmost ~ 93.3%.
-    // Top ~ 6.7%, bottom ~ 93.3%. Spacing = (93.3-6.7)/4 = 21.65%.
     const DOT_POS = [];
     for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
             DOT_POS.push({
-                x: 6.7 + c * 21.65,
-                y: 6.7 + r * 21.65
+                x: 4.4 + c * 22.8,
+                y: 4.4 + r * 22.8
             });
         }
     }
@@ -34,11 +25,11 @@
     let goatsKilled = 0;
     let currentPlayer = 'G';
     let gameOver = false;
+    let gameStarted = false;
     let selectedNode = null;
     let validMoves = [];
     let soundOn = true;
     let humanSide = 'G';
-    let botDepth = 4;
     let waitingForBot = false;
     let animating = false;
 
@@ -52,32 +43,36 @@
     const turnToggleBtn = document.getElementById('turn-toggle');
     const soundToggleBtn = document.getElementById('sound-toggle');
     const resetBtn = document.getElementById('reset-btn');
+    const startBtn = document.getElementById('start-btn');
 
     let pieceOverlay = document.createElement('div');
     pieceOverlay.className = 'piece-overlay';
     boardEl.appendChild(pieceOverlay);
 
-    function playSound(type) {
+    // ---------- Audio ----------
+    const AudioCache = {};
+    function getAudio(name) {
+        if (!AudioCache[name]) {
+            const a = new Audio();
+            a.preload = 'auto';
+            a.src = `../../sound/${name}.mp3`;
+            AudioCache[name] = a;
+        }
+        return AudioCache[name];
+    }
+
+    function playSound(name) {
         if (!soundOn) return;
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            if (type === 'move') { osc.frequency.value = 600; gain.gain.value = 0.1; }
-            else if (type === 'capture') { osc.frequency.value = 300; gain.gain.value = 0.15; }
-            else if (type === 'win') { osc.frequency.value = 880; gain.gain.value = 0.2; }
-            else { osc.frequency.value = 440; gain.gain.value = 0.08; }
-            osc.start();
-            osc.stop(ctx.currentTime + 0.12);
+            const base = getAudio(name);
+            const snd = base.cloneNode();
+            snd.volume = 0.85;
+            const p = snd.play();
+            if (p && p.catch) p.catch(() => {});
         } catch (e) {}
     }
 
-    // ------------------------------------------------------------------
-    // FULL RE-RENDER every time. This guarantees click handlers are
-    // always attached and no piece is ever "forgotten".
-    // ------------------------------------------------------------------
+    // ---------- Rendering ----------
     function renderBoard() {
         pieceOverlay.innerHTML = '';
 
@@ -98,7 +93,6 @@
             pieceOverlay.appendChild(el);
         }
 
-        // Move destination dots
         for (const m of validMoves) {
             if (m.from === -1) continue;
             const pos = DOT_POS[m.to];
@@ -115,12 +109,10 @@
         }
     }
 
-    // Animated move: we re-render at the END, so click handlers are fresh.
     function animateMove(from, to, over, pieceType, callback) {
         animating = true;
         const toPos = DOT_POS[to];
 
-        // Find the piece element at 'from' and the over-piece at 'over'
         let pieceEl = null;
         let overEl = null;
         pieceOverlay.querySelectorAll('.piece').forEach(el => {
@@ -135,7 +127,6 @@
             return;
         }
 
-        // Fade out captured goat
         if (overEl) {
             overEl.style.transition = 'opacity 0.3s, transform 0.3s';
             overEl.style.opacity = '0';
@@ -143,7 +134,6 @@
             setTimeout(() => overEl.remove(), 320);
         }
 
-        // Move the piece element
         pieceEl.classList.add('moving');
         pieceEl.dataset.node = to;
         pieceEl.style.left = toPos.x + '%';
@@ -185,6 +175,11 @@
     }
 
     function updateTurnUI() {
+        if (!gameStarted) {
+            turnIndicatorEl.textContent = 'Ready';
+            turnIndicatorEl.style.color = '#f1c40f';
+            return;
+        }
         if (gameOver) return;
         if (currentPlayer === 'G') {
             turnIndicatorEl.textContent = 'Goat\'s Turn';
@@ -197,7 +192,8 @@
 
     function setStatus(msg) { statusMsgEl.textContent = msg; }
 
-    function initBoard() {
+    // ---------- Init / Start ----------
+    function setupBoardOnly() {
         pieceOverlay.innerHTML = '';
         board = new Array(25).fill(null);
         board[0] = 'T';
@@ -216,12 +212,28 @@
         renderGoatStore();
         renderKilledBox();
         updateTurnUI();
+    }
+
+    function startGame() {
+        setupBoardOnly();
+        gameStarted = true;
+        startBtn.textContent = '▶ Restart';
+        updateTurnUI();
         setStatus('Place goats from store.');
+        playSound('start');
         maybeStartBot();
     }
 
+    function initBoard() {
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus('Press Start Game to play.');
+    }
+
+    // ---------- Human interaction ----------
     function onStoreGoatClick() {
-        if (gameOver || waitingForBot || animating) return;
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
         if (currentPlayer !== humanSide) return;
         if (humanSide !== 'G') return;
         if (goatsInStore <= 0) return;
@@ -236,8 +248,21 @@
         setStatus('Click an empty dot to place a goat.');
     }
 
+    function getTigerLegalMoves(node) {
+        const moves = [];
+        for (const adj of (ADJ[node] || [])) {
+            if (board[adj] === null) moves.push({ from: node, to: adj });
+        }
+        for (const j of (JUMPS[node] || [])) {
+            if (board[j.over] === 'G' && board[j.to] === null) {
+                moves.push({ from: node, to: j.to, over: j.over });
+            }
+        }
+        return moves;
+    }
+
     function onPieceClick(node) {
-        if (gameOver || waitingForBot || animating) return;
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
         if (currentPlayer !== humanSide) return;
         const piece = board[node];
         if (!piece) return;
@@ -260,21 +285,14 @@
                 if (board[adj] === null) validMoves.push({ from: node, to: adj });
             }
         } else {
-            for (const adj of (ADJ[node] || [])) {
-                if (board[adj] === null) validMoves.push({ from: node, to: adj });
-            }
-            for (const j of (JUMPS[node] || [])) {
-                if (board[j.over] === 'G' && board[j.to] === null) {
-                    validMoves.push({ from: node, to: j.to, over: j.over });
-                }
-            }
+            validMoves = getTigerLegalMoves(node);
         }
         renderBoard();
-        setStatus('Select a highlighted dot to move.');
+        setStatus(validMoves.length ? 'Select a highlighted dot to move.' : 'No legal moves for this piece.');
     }
 
     boardEl.addEventListener('click', (e) => {
-        if (gameOver || waitingForBot || animating) return;
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
         if (currentPlayer !== humanSide) return;
 
         if (selectedNode === -1 && currentPlayer === 'G' && goatsInStore > 0) {
@@ -322,7 +340,7 @@
     }
 
     function executeMove(move) {
-        if (gameOver || waitingForBot || animating) return;
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
         if (currentPlayer !== humanSide) return;
 
         const pieceType = currentPlayer;
@@ -334,18 +352,17 @@
         if (over !== undefined) {
             board[over] = null;
             goatsKilled++;
-            playSound('capture');
+            playSound('roar');   // Tiger kill always uses roar.mp3
         } else {
-            playSound('move');
+            playSound('move');   // Normal movement uses move.mp3
         }
         board[to] = board[from];
         board[from] = null;
 
-        // Remove move dots immediately
         pieceOverlay.querySelectorAll('.move-dot').forEach(el => el.remove());
 
         animateMove(from, to, over, pieceType, () => {
-            renderBoard();      // FULL re-render → fresh click handlers (tiger re-selectable)
+            renderBoard();
             renderGoatStore();
             renderKilledBox();
             if (checkWin()) return;
@@ -364,21 +381,25 @@
         }
     }
 
+    // ---------- Bot ----------
     function maybeStartBot() {
-        if (gameOver) return;
+        if (!gameStarted || gameOver) return;
         if (currentPlayer === humanSide) return;
         waitingForBot = true;
         setStatus('Bot is thinking...');
-        setTimeout(botTurn, 400);
+        setTimeout(() => {
+            if (!gameStarted || gameOver) { waitingForBot = false; return; }
+            botTurn();
+        }, BOT_DELAY_MS);
     }
 
     function botTurn() {
-        if (gameOver || currentPlayer === humanSide) { waitingForBot = false; return; }
+        if (!gameStarted || gameOver || currentPlayer === humanSide) { waitingForBot = false; return; }
 
         if (currentPlayer === 'G') {
             if (goatsInStore > 0) {
                 let pick = -1;
-                try { pick = BotEngine.getBestGoatPlacement(board, 2); } catch (e) { pick = -1; }
+                try { pick = BotEngine.getBestGoatPlacement(board, 700); } catch (e) { pick = -1; }
                 if (pick < 0) {
                     const emptyNodes = [];
                     for (let i = 0; i < 25; i++) if (board[i] === null) emptyNodes.push(i);
@@ -395,7 +416,7 @@
                 if (checkWin()) return;
                 switchTurn();
             } else {
-                const move = BotEngine.getBestGoatMove(board, botDepth);
+                const move = BotEngine.getBestGoatMove(board, 500);
                 waitingForBot = false;
                 if (!move) { checkWin(); return; }
                 const from = move.from, to = move.to;
@@ -409,14 +430,14 @@
                 });
             }
         } else {
-            const move = BotEngine.getBestTigerMove(board, botDepth);
+            const move = BotEngine.getBestTigerMove(board, 500);
             waitingForBot = false;
             if (!move) { checkWin(); return; }
             const from = move.from, to = move.to, over = move.over;
             if (over !== undefined) {
                 board[over] = null;
                 goatsKilled++;
-                playSound('capture');
+                playSound('roar');   // Bot tiger kill also uses roar.mp3
             } else {
                 playSound('move');
             }
@@ -432,46 +453,63 @@
         }
     }
 
+    // ---------- Win check + Message-1 dialog (for both human and bot) ----------
+    function showWinDialog(tigerWon) {
+        const title = tigerWon ? 'Tiger Wins!' : 'Goat Wins!';
+        const text = tigerWon
+            ? 'The tigers have killed 5 goats.'
+            : 'All tigers are blocked by the goats.';
+        if (typeof window.showMessage === 'function') {
+            window.showMessage(title, text, false, () => {});
+        } else {
+            alert(title + '\n' + text);
+        }
+    }
+
+    function declareWinner(tigerWon, statusText, indicatorText, color) {
+        gameOver = true;
+        setStatus(statusText);
+        turnIndicatorEl.textContent = indicatorText;
+        turnIndicatorEl.style.color = color;
+        // Slight delay so final move/roar animation finishes before win sound & dialog
+        setTimeout(() => {
+            playSound('win');
+            showWinDialog(tigerWon);
+        }, 450);
+    }
+
     function checkWin() {
         if (goatsKilled >= MAX_GOAT_KILLS) {
-            gameOver = true;
-            setStatus('Tigers win! They killed 5 goats.');
-            playSound('win');
-            turnIndicatorEl.textContent = 'Tiger Wins!';
-            turnIndicatorEl.style.color = '#e74c3c';
+            declareWinner(true, 'Tigers win! They killed 5 goats.', 'Tiger Wins!', '#e74c3c');
             return true;
         }
         if (goatsInStore === 0) {
             let tigerHasMove = false;
             for (let i = 0; i < 25; i++) {
                 if (board[i] !== 'T') continue;
-                for (const adj of (ADJ[i] || [])) {
-                    if (board[adj] === null) { tigerHasMove = true; break; }
-                }
-                if (!tigerHasMove) {
-                    for (const j of (JUMPS[i] || [])) {
-                        if (board[j.over] === 'G' && board[j.to] === null) { tigerHasMove = true; break; }
-                    }
-                }
-                if (tigerHasMove) break;
+                const legal = getTigerLegalMoves(i);
+                if (legal.length > 0) { tigerHasMove = true; break; }
             }
             if (!tigerHasMove) {
-                gameOver = true;
-                setStatus('Goats win! All tigers are blocked.');
-                playSound('win');
-                turnIndicatorEl.textContent = 'Goat Wins!';
-                turnIndicatorEl.style.color = '#2ecc71';
+                declareWinner(false, 'Goats win! All tigers are blocked.', 'Goat Wins!', '#2ecc71');
                 return true;
             }
         }
         return false;
     }
 
+    // ---------- Buttons ----------
+    startBtn.addEventListener('click', () => {
+        startGame();
+    });
+
     turnToggleBtn.addEventListener('click', () => {
         humanSide = humanSide === 'G' ? 'T' : 'G';
         turnToggleBtn.textContent = humanSide === 'G' ? '🐐 Human: Goat' : '🐅 Human: Tiger';
-        initBoard();
-        setStatus(`You play as ${humanSide === 'G' ? 'Goat' : 'Tiger'}.`);
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus(`You play as ${humanSide === 'G' ? 'Goat' : 'Tiger'}. Press Start Game.`);
     });
 
     soundToggleBtn.addEventListener('click', () => {
@@ -480,8 +518,10 @@
     });
 
     resetBtn.addEventListener('click', () => {
-        initBoard();
-        setStatus('Game reset. Place goats from store.');
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus('Game reset. Press Start Game.');
     });
 
     initBoard();
