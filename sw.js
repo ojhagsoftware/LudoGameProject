@@ -26,6 +26,7 @@ const SHELL_FILES = [
   './Sound/start.mp3',
   './Sound/swallow.mp3',
   './Sound/win.mp3',
+  './Sound/roar.mp3',
 
   // Snake Selection
   './SnakeSelectionPage/SnakeSelectionIndex.html',
@@ -45,6 +46,62 @@ const SHELL_FILES = [
   './SnakeGamePage/PlaySnakeOnlinePage/PlaySnakeOnlineStyle.css',
   './SnakeGamePage/PlaySnakeOnlinePage/PlaySnakeOnlineScript.js',
   './SnakeGamePage/PlaySnakeOnlinePage/SnakeBotEngine.js',
+
+  // Baghchal Selection
+  './BaghchalSelectionPage/BaghchalSelectionIndex.html',
+  './BaghchalSelectionPage/BaghchalSelectionStyle.css',
+
+  // Baghchal Game Pages (HTML, CSS, JS, Bot Engine)
+  './BaghchalGamePage/PlayBaghchalWithBotPage/PlayBaghchalWithBotIndex.html',
+  './BaghchalGamePage/PlayBaghchalWithBotPage/PlayBaghchalWithBotStyle.css',
+  './BaghchalGamePage/PlayBaghchalWithBotPage/PlayBaghchalWithBotScript.js',
+  './BaghchalGamePage/PlayBaghchalWithBotPage/BaghchalBotEngine.js',
+
+  './BaghchalGamePage/PlayBaghchalWithFriendPage/PlayBaghchalWithFriendIndex.html',
+  './BaghchalGamePage/PlayBaghchalWithFriendPage/PlayBaghchalWithFriendStyle.css',
+  './BaghchalGamePage/PlayBaghchalWithFriendPage/PlayBaghchalWithFriendScript.js',
+
+  './BaghchalGamePage/PlayBaghchalOnlinePage/PlayBaghchalOnlineIndex.html',
+  './BaghchalGamePage/PlayBaghchalOnlinePage/PlayBaghchalOnlineStyle.css',
+  './BaghchalGamePage/PlayBaghchalOnlinePage/BaghchalBotEngine.js',
+
+  // Checker Selection
+  './CheckerSelectionPage/CheckerSelectionIndex.html',
+  './CheckerSelectionPage/CheckerSelectionStyle.css',
+
+  // Checker Game Pages (HTML, CSS, JS, Bot Engine)
+  './CheckerGamePage/PlayCheckerWithBotPage/PlayCheckerWithBotIndex.html',
+  './CheckerGamePage/PlayCheckerWithBotPage/PlayCheckerWithBotStyle.css',
+  './CheckerGamePage/PlayCheckerWithBotPage/PlayCheckerWithBotScript.js',
+  './CheckerGamePage/PlayCheckerWithBotPage/CheckerBotEngine.js',
+
+  './CheckerGamePage/PlayCheckerWithFriendPage/PlayCheckerWithFriendIndex.html',
+  './CheckerGamePage/PlayCheckerWithFriendPage/PlayCheckerWithFriendStyle.css',
+  './CheckerGamePage/PlayCheckerWithFriendPage/PlayCheckerWithFriendScript.js',
+
+  './CheckerGamePage/PlayCheckerOnlinePage/PlayCheckerOnlineIndex.html',
+  './CheckerGamePage/PlayCheckerOnlinePage/PlayCheckerOnlineStyle.css',
+  './CheckerGamePage/PlayCheckerOnlinePage/PlayCheckerOnlineScript.js',
+  './CheckerGamePage/PlayCheckerOnlinePage/CheckerBotEngine.js',
+
+  // Katakuti Selection
+  './KatakutiSelectionPage/KatakutiSelectionIndex.html',
+  './KatakutiSelectionPage/KatakutiSelectionStyle.css',
+
+  // Katakuti Game Pages (HTML, CSS, JS, Bot Engine)
+  './KatakutiGamePage/PlayKatakutiWithBotPage/PlayKatakutiWithBotIndex.html',
+  './KatakutiGamePage/PlayKatakutiWithBotPage/PlayKatakutiWithBotStyle.css',
+  './KatakutiGamePage/PlayKatakutiWithBotPage/PlayKatakutiWithBotScript.js',
+  './KatakutiGamePage/PlayKatakutiWithBotPage/KatakutiBotEngine.js',
+
+  './KatakutiGamePage/PlayKatakutiWithFriendPage/PlayKatakutiWithFriendIndex.html',
+  './KatakutiGamePage/PlayKatakutiWithFriendPage/PlayKatakutiWithFriendStyle.css',
+  './KatakutiGamePage/PlayKatakutiWithFriendPage/PlayKatakutiWithFriendScript.js',
+
+  './KatakutiGamePage/PlayKatakutiOnlinePage/PlayKatakutiOnlineIndex.html',
+  './KatakutiGamePage/PlayKatakutiOnlinePage/PlayKatakutiOnlineStyle.css',
+  './KatakutiGamePage/PlayKatakutiOnlinePage/PlayKatakutiOnlineScript.js',
+  './KatakutiGamePage/PlayKatakutiOnlinePage/KatakutiBotEngine.js',
 
   // Ludo Selection
   './LudoSelectionPage/LudoSelectionIndex.html',
