@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'godhuli-v15'; // Bumped to force caching of all newly added assets
+const CACHE_VERSION = 'godhuli-v16'; // Bumped to force caching of all newly added assets
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -15,6 +15,11 @@ const SHELL_FILES = [
   './icons/icon_512.png',
   './icons/ludo_board.jpg',
   './icons/snake_board.jpg',
+  './icons/baghchal_board.jpg',
+  './icons/checker_board.jpg',
+  './icons/katakuti_board_1.jpg',
+  './icons/katakuti_board_2.jpg',
+  './icons/katakuti_board_3.jpg',
 
   // Sound Effects
   './Sound/dice-roll.mp3',
