@@ -73,6 +73,12 @@ body {
 #turn-toggle { font-weight: bold; }
 #reset-btn { background: #7d3c98; border-color: #9b59b6; }
 #reset-btn:hover { background: #9b59b6; }
+#start-btn {
+    background: #1e8449;
+    border-color: #27ae60;
+    font-weight: bold;
+}
+#start-btn:hover { background: #27ae60; }
 
 .turn-indicator {
     font-size: 0.95rem;
@@ -280,15 +286,128 @@ body {
     color: #ccc;
 }
 
-@media (max-width: 1100px) {
+/* ---------- Tablet / smaller desktop ---------- */
+@media (max-width: 1100px) and (orientation: landscape) {
     :root { --board-size: 70vh; }
     #control-panel, #goat-store { width: 115px; padding: 10px; }
     .back-btn { font-size: 1.5rem; }
 }
-@media (max-width: 800px) {
-    :root { --board-size: 55vh; }
-    #game-container { gap: 8px; }
-    #control-panel, #goat-store { width: 95px; padding: 8px; }
+
+/* ---------- Mobile portrait: Goat Store top, Board middle, Buttons bottom ---------- */
+@media (orientation: portrait) and (max-width: 900px),
+       (orientation: portrait) and (max-height: 1200px) {
+    body {
+        overflow: auto;
+        align-items: flex-start;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    #game-container {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        width: 100vw;
+        gap: 8px;
+        padding: 8px;
+        justify-content: flex-start;
+        align-items: center;
+    }
+
+    /* Order: Goat Store (top) → Board (middle) → Control Panel (bottom) */
+    #goat-store {
+        order: 1;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        padding: 8px 10px;
+        flex-direction: column;
+    }
+
+    #goat-store .store-title {
+        margin-bottom: 4px;
+    }
+
+    #goat-store .goat-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    #goat-store .store-count {
+        margin-top: 4px;
+    }
+
+    #board {
+        order: 2;
+        height: auto;
+        width: min(92vw, 92vh);
+        max-height: none;
+        max-width: 92vw;
+        aspect-ratio: 1/1;
+    }
+
+    #control-panel {
+        order: 3;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px;
+    }
+
+    #control-panel .back-btn {
+        width: auto;
+        flex: 0 0 48px;
+        font-size: 1.4rem;
+        padding: 6px 0;
+    }
+
+    #control-panel .ctrl-btn {
+        width: auto;
+        flex: 1 1 30%;
+        min-width: 90px;
+        font-size: 0.8rem;
+        padding: 8px 4px;
+    }
+
+    #control-panel .turn-indicator {
+        flex: 1 1 100%;
+        border-top: 1px solid #444;
+        padding-top: 6px;
+    }
+
+    #control-panel .status-msg {
+        flex: 1 1 100%;
+        min-height: 1.8em;
+    }
+
+    #control-panel .killed-box {
+        flex: 1 1 100%;
+        margin-top: 2px;
+    }
+
+    #control-panel .killed-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 3px;
+        max-width: 260px;
+        margin: 0 auto;
+    }
+
     .piece { width: 11%; height: 11%; }
     .move-dot { width: 6.5%; height: 6.5%; }
+}
+
+/* ---------- Small landscape phones ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+    :root { --board-size: 92vh; }
+    #control-panel, #goat-store { width: 110px; padding: 8px; }
+    .back-btn { font-size: 1.3rem; }
+    .ctrl-btn { font-size: 0.78rem; padding: 4px 0; }
+    .killed-pool { grid-template-columns: repeat(5, 1fr); }
 }
