@@ -1,16 +1,9 @@
 :root {
     --board-size: 90vh;
-    --dice-size: 10vh;
-    --pip-size: 1.5vh;
-    --translate-z: 5vh;
-    --active-dice-bg: #ffffff;
-    --panel-gap: 10px;
     --btn-size: 5.5vh;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -22,11 +15,9 @@ body {
     width: 100vw;
     font-family: 'Segoe UI', sans-serif;
     overflow: hidden;
+    color: #eee;
 }
 
-.hidden { display: none !important; }
-
-/* ---------- Game Area ---------- */
 #game-container {
     position: relative;
     display: flex;
@@ -35,6 +26,119 @@ body {
     height: 100vh;
     width: 100vw;
     gap: 15px;
+    padding: 10px;
+}
+
+#control-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 145px;
+    background: #2c2c2c;
+    padding: 12px 10px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+    max-height: 96vh;
+    overflow-y: auto;
+}
+
+.back-btn {
+    font-size: 2rem;
+    background: #1e8449;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    width: 100%;
+    padding: 6px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+    line-height: 1;
+}
+.back-btn:hover { background: #27ae60; }
+
+.ctrl-btn {
+    font-size: 0.9rem;
+    background: #3d3d3d;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 10px;
+    width: 100%;
+    padding: 6px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.ctrl-btn:hover { background: #505050; }
+#reset-btn { background: #7d3c98; border-color: #9b59b6; }
+#reset-btn:hover { background: #9b59b6; }
+#start-btn {
+    background: #1e8449;
+    border-color: #27ae60;
+    font-weight: bold;
+}
+#start-btn:hover { background: #27ae60; }
+
+.turn-indicator {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #f1c40f;
+    text-align: center;
+    padding: 5px 0;
+    border-top: 1px solid #444;
+    width: 100%;
+}
+
+.status-msg {
+    font-size: 0.72rem;
+    color: #aaa;
+    text-align: center;
+    min-height: 2.2em;
+    line-height: 1.2;
+}
+
+.killed-box {
+    width: 100%;
+    background: #3a1f1f;
+    border: 1px solid #c0392b;
+    border-radius: 10px;
+    padding: 6px;
+    margin-top: 4px;
+}
+.killed-title {
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #e74c3c;
+    text-align: center;
+    margin-bottom: 4px;
+}
+.killed-pool {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    width: 100%;
+}
+.killed-goat {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #c0392b;
+}
+.killed-goat.empty {
+    background-image: none;
+    background-color: #1f0f0f;
+    border: 1px dashed #5a2a2a;
+    opacity: 0.6;
+}
+.killed-count {
+    font-size: 0.7rem;
+    color: #ccc;
+    text-align: center;
+    margin-top: 4px;
 }
 
 #board {
@@ -44,462 +148,244 @@ body {
     position: relative;
     perspective: 200vh;
     border: 1vh solid #1e8449;
+    border-radius: 8px;
     box-sizing: border-box;
     background: #27ae60;
     flex-shrink: 0;
+    box-shadow: 0 0 30px rgba(0,0,0,0.7);
 }
 
 #board img {
     width: 100%; height: 100%;
     position: absolute; pointer-events: none;
+    border-radius: 4px;
 }
 
-/* ---------- Control Panel ---------- */
-#control-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--panel-gap);
-    z-index: 120;
-    transition: all 0.3s ease;
-}
-
-.back-btn {
-    background: #e74c3c; color: white;
-    border: none; border-radius: 50%;
-    width: 6vh; height: 6vh;
-    min-width: 36px; min-height: 36px;
-    font-size: 3vh; cursor: pointer;
-    display: flex; justify-content: center; align-items: center;
-    transform: rotate(180deg);
-    transition: 0.3s;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-    margin-bottom: 10px;
-    flex-shrink: 0;
-}
-.back-btn:hover { background: #c0392b; transform: rotate(180deg) scale(1.1); }
-
-/* Checkboxes Column */
-.ps-column {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.ps-box {
-    width: var(--btn-size);
-    height: var(--btn-size);
-    min-width: 36px; min-height: 36px;
-    border-radius: 10px;
-    cursor: pointer;
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: all 0.2s;
-    border: 3px solid transparent;
-    background: #2c3e50;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-    flex-shrink: 0;
-}
-
-.ps-box:hover {
-    transform: scale(1.05);
-}
-
-.ps-box input {
-    position: absolute;
-    opacity: 0;
-    cursor: pointer;
-    height: 0; width: 0;
-}
-
-.ps-red    { border-color: #ff4d4d; }
-.ps-blue   { border-color: #3399ff; }
-.ps-yellow { border-color: #ffd633; }
-.ps-green  { border-color: #33cc66; }
-
-.ps-red:has(input:checked)    { background: #ff4d4d; }
-.ps-blue:has(input:checked)   { background: #3399ff; }
-.ps-yellow:has(input:checked) { background: #ffd633; }
-.ps-green:has(input:checked)  { background: #33cc66; }
-
-.ps-box input:disabled { cursor: default; }
-.ps-box:has(input:disabled) { cursor: default; transform: none; }
-
-/* Start & Reset Buttons */
-.btn-ctrl {
-    width: var(--btn-size);
-    height: var(--btn-size);
-    min-width: 36px; min-height: 36px;
-    background: #27ae60;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 2.5vh;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.2s;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-    flex-shrink: 0;
-}
-.btn-ctrl:hover:not(:disabled) { background: #2ecc71; transform: scale(1.05); }
-
-.btn-reset {
-    background: #e67e22;
-}
-.btn-reset:hover:not(:disabled) { background: #f39c12; }
-
-/* Progress Panel */
-#progress-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-    margin-top: 5px;
-}
-.prog-label {
-    padding: 6px 8px;
-    border-radius: 6px;
-    font-size: 1.8vh;
-    font-weight: 800;
-    color: white;
-    text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
-    text-align: center;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-    transition: width 0.3s ease;
-    white-space: nowrap;
-}
-.prog-label.p1-bg { background: #ff4d4d; }
-.prog-label.p2-bg { background: #3399ff; }
-.prog-label.p3-bg { background: #ffd633; }
-.prog-label.p4-bg { background: #33cc66; }
-
-/* Board Shield */
-#board-lock {
+#board .piece-overlay {
     position: absolute;
     inset: 0;
-    z-index: 90;
-    background: transparent;
+    pointer-events: none;
 }
 
-/* ---------- Tokens ---------- */
-.goti {
-    width: 4.5vh; height: 4.5vh; border-radius: 50%;
-    position: absolute; z-index: 50;
-    border: 2px solid rgba(255,255,255,0.9);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.piece {
+    position: absolute;
+    width: 10%;
+    height: 10%;
+    border-radius: 50%;
     transform: translate(-50%, -50%);
+    pointer-events: auto;
     cursor: pointer;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.15s ease;
 }
-.p1-goti { background: #ff0000; }
-.p2-goti { background: #0055ff; }
-.p3-goti { background: #ffcc00; }
-.p4-goti { background: #00cc44; }
+.piece.goat {
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    border: 2px solid #2c3e50;
+}
+.piece.tiger {
+    background-color: #e67e22;
+    background-image: url('../../icons/tiger.png');
+    border: 2px solid #a04000;
+}
+.piece.selected {
+    box-shadow: 0 0 0 4px #f1c40f, 0 0 15px #f1c40f;
+    transform: translate(-50%, -50%) scale(1.15);
+}
+.piece.moving { z-index: 20; }
 
-.can-move {
-    box-shadow: 0 0 20px 8px #fff;
-    animation: pulse 0.8s infinite alternate;
-    z-index: 60;
+.move-dot {
+    position: absolute;
+    width: 5.5%;
+    height: 5.5%;
+    border-radius: 50%;
+    background: rgba(46, 204, 113, 0.95);
+    border: 2px solid #fff;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    pointer-events: auto;
+    cursor: pointer;
+    box-shadow: 0 0 10px #2ecc71;
+    animation: pulse 1s infinite;
+}
+.move-dot.capture {
+    background: rgba(231, 76, 60, 0.95);
+    box-shadow: 0 0 10px #e74c3c;
 }
 @keyframes pulse {
-    from { transform: translate(-50%, -50%) scale(1); }
-    to   { transform: translate(-50%, -50%) scale(1.2); }
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.25); }
+    100% { transform: translate(-50%, -50%) scale(1); }
 }
 
-/* ---------- Dice ---------- */
-.dice-wrapper {
-    position: absolute;
-    width: var(--dice-size);
-    height: var(--dice-size);
-    top: 50%; left: 50%;
-    margin: -5vh 0 0 -5vh;
-    transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 20;
+#goat-store {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 130px;
+    background: #2c2c2c;
+    padding: 15px 10px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+    max-height: 95vh;
+    overflow-y: auto;
 }
-.dice {
-    width: 100%; height: 100%;
-    position: relative;
-    transform-style: preserve-3d;
-    transition: transform 1.2s cubic-bezier(0.17, 0.67, 0.83, 1);
-    cursor: pointer;
+
+.store-title {
+    font-size: 0.9rem;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #f1c40f;
 }
-.face {
-    position: absolute; width: 100%; height: 100%;
-    background: var(--active-dice-bg);
-    border: 1px solid #999;
+
+.goat-pool {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 10%;
-    box-sizing: border-box;
-    border-radius: 15%;
-}
-.pip {
-    width: var(--pip-size); height: var(--pip-size);
-    background: #333; border-radius: 50%;
-    align-self: center; justify-self: center;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    padding: 4px;
 }
 
-/* Fixed pips to show exact dots */
-.one .pip { grid-area: 2/2; }
-.two .pip:nth-child(1) { grid-area: 1/1; } .two .pip:nth-child(2) { grid-area: 3/3; }
-.three .pip:nth-child(1) { grid-area: 1/1; } .three .pip:nth-child(2) { grid-area: 2/2; } .three .pip:nth-child(3) { grid-area: 3/3; }
-.four .pip:nth-child(1) { grid-area: 1/1; } .four .pip:nth-child(2) { grid-area: 1/3; } .four .pip:nth-child(3) { grid-area: 3/1; } .four .pip:nth-child(4) { grid-area: 3/3; }
-.five .pip:nth-child(1) { grid-area: 1/1; } .five .pip:nth-child(2) { grid-area: 1/3; } .five .pip:nth-child(3) { grid-area: 2/2; } .five .pip:nth-child(4) { grid-area: 3/1; } .five .pip:nth-child(5) { grid-area: 3/3; }
-.six .pip:nth-child(1) {grid-area:1/1} .six .pip:nth-child(2) {grid-area:1/3} .six .pip:nth-child(3) {grid-area:2/1} .six .pip:nth-child(4) {grid-area:2/3} .six .pip:nth-child(5) {grid-area:3/1} .six .pip:nth-child(6) {grid-area:3/3}
-
-.front  { transform: rotateY(0deg)   translateZ(var(--translate-z)); }
-.back   { transform: rotateY(180deg) translateZ(var(--translate-z)); }
-.right  { transform: rotateY(90deg)  translateZ(var(--translate-z)); }
-.left   { transform: rotateY(-90deg) translateZ(var(--translate-z)); }
-.top    { transform: rotateX(90deg)  translateZ(var(--translate-z)); }
-.bottom { transform: rotateX(-90deg) translateZ(var(--translate-z)); }
-
-#mute-btn {
-    background: #34495e;
-    font-size: 2.5vh;
-    transition: all 0.2s;
+.pool-goat {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    background-size: cover;
+    background-position: center;
+    border: 2px solid #2c3e50;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    transition: transform 0.15s;
 }
-#mute-btn:hover {
-    background: #41b883;
-    transform: scale(1.05);
+.pool-goat.available { cursor: pointer; }
+.pool-goat.available:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 8px #2ecc71;
 }
-#mute-btn.muted {
-    background: #c0392b;
-}
-#mute-btn.muted:hover {
-    background: #e74c3c;
+.pool-goat.used {
+    opacity: 0.25;
+    filter: grayscale(1);
+    cursor: default;
 }
 
-/* ============================================================
-   RESPONSIVE LAYOUT
-   ============================================================ */
-
-/* ---------- LANDSCAPE: panel on the LEFT in one column ---------- */
-@media (orientation: landscape) {
-    #game-container {
-        flex-direction: row;
-        gap: 15px;
-        padding: 0 10px;
-    }
-
-    #control-panel {
-        position: relative;
-        left: auto;
-        top: auto;
-        flex-direction: column;
-        width: auto;
-    }
-
-    .ps-column {
-        flex-direction: column;
-    }
-
-    #progress-panel {
-        flex-direction: column;
-    }
-
-    #board {
-        height: min(90vh, 95vw);
-    }
+.store-count {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: #ccc;
 }
 
-/* ---------- PORTRAIT: panel on TOP in one row ---------- */
-@media (orientation: portrait) {
-    #game-container {
-        flex-direction: column;
-        gap: 10px;
-        padding: 10px 0;
-        justify-content: center;
-    }
+/* ---------- Tablet / smaller landscape ---------- */
+@media (max-width: 1100px) and (orientation: landscape) {
+    :root { --board-size: 70vh; }
+    #control-panel, #goat-store { width: 115px; padding: 10px; }
+    .back-btn { font-size: 1.5rem; }
+}
 
-    #control-panel {
-        position: relative;
-        left: auto;
-        top: auto;
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        max-width: 95vw;
-        gap: 8px;
-    }
-
-    /* Back button and mute button inline */
-    .back-btn {
-        margin-bottom: 0;
-        width: 5vh;
-        height: 5vh;
-        min-width: 32px;
-        min-height: 32px;
-        font-size: 2.5vh;
-    }
-
-    /* Checkboxes in a single horizontal row */
-    .ps-column {
-        flex-direction: row;
-        gap: 8px;
-    }
-
-    .ps-box {
-        width: 5vh;
-        height: 5vh;
-        min-width: 32px;
-        min-height: 32px;
-    }
-
-    .btn-ctrl {
-        width: 5vh;
-        height: 5vh;
-        min-width: 32px;
-        min-height: 32px;
-        font-size: 2.2vh;
-    }
-
-    /* Progress panel horizontal row */
-    #progress-panel {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-        width: 100%;
-        margin-top: 0;
-        order: 10;
-        flex-basis: 100%;
-    }
-
-    .prog-label {
-        flex: 1 1 auto;
-        min-width: 60px;
-        max-width: 120px;
-        padding: 4px 6px;
-        font-size: 1.4vh;
-    }
-
-    /* Board fills available space below panel */
-    #board {
+/* ---------- Mobile portrait: Goat Store top, Board middle, Buttons bottom ---------- */
+@media (orientation: portrait) and (max-width: 900px),
+       (orientation: portrait) and (max-height: 1200px) {
+    body {
+        overflow: auto;
+        align-items: flex-start;
         height: auto;
-        width: min(95vw, 95vh);
-        max-width: 95vw;
-        max-height: 75vh;
+        min-height: 100vh;
+    }
+
+    #game-container {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        width: 100vw;
+        gap: 8px;
+        padding: 8px;
+        justify-content: flex-start;
+        align-items: center;
+    }
+
+    #goat-store {
+        order: 1;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        padding: 8px 10px;
+    }
+
+    #goat-store .goat-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    #board {
+        order: 2;
+        height: auto;
+        width: min(92vw, 92vh);
+        max-height: none;
+        max-width: 92vw;
         aspect-ratio: 1/1;
     }
 
-    /* Scale dice and tokens for portrait */
-    :root {
-        --dice-size: 9vh;
-        --pip-size: 1.3vh;
-        --translate-z: 4.5vh;
-    }
-
-    .goti {
-        width: 4vh;
-        height: 4vh;
-    }
-}
-
-/* ---------- Very small screens (phones) ---------- */
-@media (max-width: 600px) {
-    :root {
-        --btn-size: 4.5vh;
-        --dice-size: 8vh;
-        --pip-size: 1.1vh;
-        --translate-z: 4vh;
-        --panel-gap: 6px;
-    }
-
     #control-panel {
+        order: 3;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: 6px;
+        padding: 10px;
     }
 
-    .ps-column {
-        gap: 6px;
+    #control-panel .back-btn {
+        width: auto;
+        flex: 0 0 48px;
+        font-size: 1.4rem;
+        padding: 6px 0;
     }
 
-    .ps-box,
-    .btn-ctrl {
-        width: 4.5vh;
-        height: 4.5vh;
-        min-width: 30px;
-        min-height: 30px;
-        border-radius: 8px;
+    #control-panel .ctrl-btn {
+        width: auto;
+        flex: 1 1 30%;
+        min-width: 90px;
+        font-size: 0.8rem;
+        padding: 8px 4px;
     }
 
-    .back-btn {
-        width: 4.5vh;
-        height: 4.5vh;
-        min-width: 30px;
-        min-height: 30px;
-        font-size: 2.2vh;
+    #control-panel .turn-indicator,
+    #control-panel .status-msg,
+    #control-panel .killed-box {
+        flex: 1 1 100%;
     }
 
-    .prog-label {
-        font-size: 1.2vh;
-        padding: 3px 5px;
-        min-width: 50px;
+    #control-panel .killed-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 3px;
+        max-width: 260px;
+        margin: 0 auto;
     }
 
-    .goti {
-        width: 3.5vh;
-        height: 3.5vh;
-    }
-
-    #board {
-        width: min(96vw, 70vh);
-        max-height: 70vh;
-    }
+    .piece { width: 11%; height: 11%; }
+    .move-dot { width: 6.5%; height: 6.5%; }
 }
 
-/* ---------- Short landscape screens (phones rotated) ---------- */
+/* ---------- Small landscape phones ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
-    :root {
-        --btn-size: 4vh;
-        --dice-size: 7vh;
-        --pip-size: 1vh;
-        --translate-z: 3.5vh;
-        --panel-gap: 5px;
-    }
-
-    .ps-box,
-    .btn-ctrl {
-        width: 4vh;
-        height: 4vh;
-        min-width: 28px;
-        min-height: 28px;
-    }
-
-    .back-btn {
-        width: 4vh;
-        height: 4vh;
-        min-width: 28px;
-        min-height: 28px;
-        font-size: 2vh;
-    }
-
-    .prog-label {
-        font-size: 1.1vh;
-        padding: 2px 4px;
-    }
-
-    .goti {
-        width: 3.5vh;
-        height: 3.5vh;
-    }
-
-    #board {
-        height: min(92vh, 55vw);
-    }
-}
-
-/* ---------- Very short screens: hide progress panel to save space ---------- */
-@media (max-height: 450px) {
-    #progress-panel {
-        display: none !important;
-    }
+    :root { --board-size: 92vh; }
+    #control-panel, #goat-store { width: 110px; padding: 8px; }
+    .back-btn { font-size: 1.3rem; }
+    .ctrl-btn { font-size: 0.78rem; padding: 4px 0; }
 }

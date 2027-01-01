@@ -352,9 +352,9 @@
         if (over !== undefined) {
             board[over] = null;
             goatsKilled++;
-            playSound('roar');   // Tiger kill always uses roar.mp3
+            playSound('roar');
         } else {
-            playSound('move');   // Normal movement uses move.mp3
+            playSound('move');
         }
         board[to] = board[from];
         board[from] = null;
@@ -394,7 +394,10 @@
     }
 
     function botTurn() {
-        if (!gameStarted || gameOver || currentPlayer === humanSide) { waitingForBot = false; return; }
+        if (!gameStarted || gameOver || currentPlayer === humanSide) {
+            waitingForBot = false;
+            return;
+        }
 
         if (currentPlayer === 'G') {
             if (goatsInStore > 0) {
@@ -403,7 +406,11 @@
                 if (pick < 0) {
                     const emptyNodes = [];
                     for (let i = 0; i < 25; i++) if (board[i] === null) emptyNodes.push(i);
-                    if (emptyNodes.length === 0) { waitingForBot = false; return; }
+                    if (emptyNodes.length === 0) {
+                        waitingForBot = false;
+                        checkWin();
+                        return;
+                    }
                     pick = emptyNodes[Math.floor(Math.random() * emptyNodes.length)];
                 }
                 board[pick] = 'G';
@@ -432,12 +439,17 @@
         } else {
             const move = BotEngine.getBestTigerMove(board, 500);
             waitingForBot = false;
-            if (!move) { checkWin(); return; }
+            if (!move) {
+                // No legal move for any tiger -> check win immediately
+                setStatus('All tigers are blocked!');
+                checkWin();
+                return;
+            }
             const from = move.from, to = move.to, over = move.over;
             if (over !== undefined) {
                 board[over] = null;
                 goatsKilled++;
-                playSound('roar');   // Bot tiger kill also uses roar.mp3
+                playSound('roar');
             } else {
                 playSound('move');
             }
@@ -453,7 +465,7 @@
         }
     }
 
-    // ---------- Win check + Message-1 dialog (for both human and bot) ----------
+    // ---------- Win check + Message-1 dialog ----------
     function showWinDialog(tigerWon) {
         const title = tigerWon ? 'Tiger Wins!' : 'Goat Wins!';
         const text = tigerWon
@@ -468,33 +480,40 @@
 
     function declareWinner(tigerWon, statusText, indicatorText, color) {
         gameOver = true;
+        waitingForBot = false;
         setStatus(statusText);
         turnIndicatorEl.textContent = indicatorText;
         turnIndicatorEl.style.color = color;
-        // Slight delay so final move/roar animation finishes before win sound & dialog
         setTimeout(() => {
             playSound('win');
             showWinDialog(tigerWon);
         }, 450);
     }
 
+    function allTigersBlocked() {
+        let tigerHasMove = false;
+        for (let i = 0; i < 25; i++) {
+            if (board[i] !== 'T') continue;
+            const legal = getTigerLegalMoves(i);
+            if (legal.length > 0) { tigerHasMove = true; break; }
+        }
+        return !tigerHasMove;
+    }
+
     function checkWin() {
+        if (gameOver) return true;
+
         if (goatsKilled >= MAX_GOAT_KILLS) {
             declareWinner(true, 'Tigers win! They killed 5 goats.', 'Tiger Wins!', '#e74c3c');
             return true;
         }
-        if (goatsInStore === 0) {
-            let tigerHasMove = false;
-            for (let i = 0; i < 25; i++) {
-                if (board[i] !== 'T') continue;
-                const legal = getTigerLegalMoves(i);
-                if (legal.length > 0) { tigerHasMove = true; break; }
-            }
-            if (!tigerHasMove) {
-                declareWinner(false, 'Goats win! All tigers are blocked.', 'Goat Wins!', '#2ecc71');
-                return true;
-            }
+
+        // Goats win if all tigers are blocked — even if goats are still in the store.
+        if (allTigersBlocked()) {
+            declareWinner(false, 'Goats win! All tigers are blocked.', 'Goat Wins!', '#2ecc71');
+            return true;
         }
+
         return false;
     }
 

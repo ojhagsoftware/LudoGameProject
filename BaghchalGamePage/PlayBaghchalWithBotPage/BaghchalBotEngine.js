@@ -1,7 +1,7 @@
 // BaghchalBotEngine.js
 // Improved bot AI for both Tigers and Goats.
 // - Exact 16-line topology
-// - Capture is OPTIONAL for tigers (no mandatory capture)
+// - Capture is OPTIONAL for tigers
 // - Iterative deepening with time budget
 // - Anti-suicide goat placement
 // - Clean, non-overlapping evaluation
@@ -195,19 +195,11 @@ const BotEngine = (() => {
         if (blocked === tigers) return -1e6;
 
         let score = 0;
-
-        // 1. Kills
         score += (20 - goats) * 10000;
-
-        // 2. Mobility & blocked
         score += mobility * 60;
         score -= blocked * 2500;
+        score += countTigerCaptures(board) * 1800;
 
-        // 3. Immediate capture opportunities (optional for tiger, still valuable)
-        const caps = countTigerCaptures(board);
-        score += caps * 1800;
-
-        // 4. Tiger proximity to jump setups
         let proximityBonus = 0;
         for (let i = 0; i < 25; i++) {
             if (board[i] !== 'T') continue;
@@ -233,13 +225,9 @@ const BotEngine = (() => {
         }
         score += proximityBonus;
 
-        // 5. Enclosure penalty
         score -= enclosureScore(board);
-
-        // 6. Lane coverage
         score += laneCoverage(board) * 250;
 
-        // 7. Corner safety
         for (let i = 0; i < 25; i++) {
             if (board[i] !== 'T') continue;
             const r = Math.floor(i / 5), c = i % 5;
@@ -254,11 +242,9 @@ const BotEngine = (() => {
             }
         }
 
-        // 8. Goat safety
         const threatened = threatenedGoatCount(board);
         score -= (goats - threatened) * 40;
 
-        // 9. Center preference for tigers
         for (let i = 0; i < 25; i++) {
             if (board[i] !== 'T') continue;
             const r = Math.floor(i / 5), c = i % 5;
@@ -295,7 +281,6 @@ const BotEngine = (() => {
                 historySet.delete(key);
                 return -1e6;
             }
-            // Order captures first for better pruning
             moves.sort((a, b) => (b.over !== undefined ? 1 : 0) - (a.over !== undefined ? 1 : 0));
             let maxEval = -Infinity;
             for (const move of moves) {
@@ -475,10 +460,16 @@ const BotEngine = (() => {
         return bestNode;
     }
 
+    // ---------- All tigers blocked helper ----------
+    function allTigersBlocked(board) {
+        return tigerMoves(board).length === 0;
+    }
+
     return {
         getBestTigerMove,
         getBestGoatMove,
         getBestGoatPlacement,
+        allTigersBlocked,
         ADJ, JUMPS, LINES,
         evaluate,
         tigerMoves, goatMoves,

@@ -1,472 +1,610 @@
-// ---------- SOUND ENGINE (Merged) ----------
-const SoundEngine = (function() {
-    const sounds = {
-        roll: new Audio('../../Sound/dice-roll.mp3'),
-        move: new Audio('../../Sound/move.mp3'),
-        kill: new Audio('../../Sound/kill.mp3'),
-        penalty: new Audio('../../Sound/penalty.mp3'),
-        win: new Audio('../../Sound/win.mp3'),
-        start: new Audio('../../Sound/start.mp3'),
-        home: new Audio('../../Sound/home.mp3')
-    };
+// PlayBaghchalOnlineScript.js
+// Baghchal page with human vs bot (bot plays the opposite side).
+// - Works for both human=Goat (bot=Tiger) and human=Tiger (bot=Goat)
+// - Uses BaghchalBotEngine.js
+// - Real sounds, Start Game, Reset, Killed Goats, Message-1 win dialog
+// - Includes safety guard if BotEngine failed to load
 
-    sounds.roll.volume = 0.5;
-    sounds.move.volume = 0.4;
-    sounds.kill.volume = 0.7;
-    sounds.penalty.volume = 0.8;
-    sounds.win.volume = 0.8;
-    sounds.start.volume = 0.6;
-    sounds.home.volume = 0.7;
+(function() {
+    const TOTAL_GOATS = 20;
+    const MAX_GOAT_KILLS = 5;
+    const BOT_DELAY_MS = 750;
 
-    let isMuted = false;
-
-    function play(name) {
-        if (isMuted) return;
-        if (!sounds[name]) return;
-        
-        sounds[name].currentTime = 0; 
-        sounds[name].play().catch(e => {});
-    }
-
-    function toggleMute() {
-        isMuted = !isMuted;
-        return isMuted;
-    }
-
-    return { play, toggleMute };
-})();
-
-
-// ---------- GAME DATA ----------
-const PLAYERS = {
-    1: { name: 'Red',    color: '#ff4d4d', isBot: false },
-    2: { name: 'Blue',   color: '#3399ff', isBot: true  },
-    3: { name: 'Yellow', color: '#ffd633', isBot: true  },
-    4: { name: 'Green',  color: '#33cc66', isBot: true  }
-};
-
-// Safe zones (Stars + Start points)
-const STARS = [24, 37, 92, 103, 123, 134, 189, 202];
-
-const PATHS = {
-    1: [92, 93, 94, 95, 96, 82, 67, 52, 37, 22, 7, 8, 9, 24, 39, 54, 69, 84, 100, 101, 102, 103, 104, 105, 120, 135, 134, 133, 132, 131, 130, 144, 159, 174, 189, 204, 219, 218, 217, 202, 187, 172, 157, 142, 126, 125, 124, 123, 122, 121, 106, 107, 108, 109, 110, 111, 112],
-    2: [24, 39, 54, 69, 84, 100, 101, 102, 103, 104, 105, 120, 135, 134, 133, 132, 131, 130, 144, 159, 174, 189, 204, 219, 218, 217, 202, 187, 172, 157, 142, 126, 125, 124, 123, 122, 121, 106, 91, 92, 93, 94, 95, 96, 82, 67, 52, 37, 22, 7, 8, 23, 38, 53, 68, 83, 98],
-    3: [134, 133, 132, 131, 130, 144, 159, 174, 189, 204, 219, 218, 217, 202, 187, 172, 157, 142, 126, 125, 124, 123, 122, 121, 106, 91, 92, 93, 94, 95, 96, 82, 67, 52, 37, 22, 7, 8, 9, 24, 39, 54, 69, 84, 100, 101, 102, 103, 104, 105, 120, 119, 118, 117, 116, 115, 114],
-    4: [202, 187, 172, 157, 142, 126, 125, 124, 123, 122, 121, 106, 91, 92, 93, 94, 95, 96, 82, 67, 52, 37, 22, 7, 8, 9, 24, 39, 54, 69, 84, 100, 101, 102, 103, 104, 105, 120, 135, 134, 133, 132, 131, 130, 144, 159, 174, 189, 204, 219, 218, 203, 188, 173, 158, 143, 128]
-};
-
-let state = {
-    activeOrder: [1], 
-    turnIndex: 0,
-    tokens: { 1: [-1, -1, -1, -1] },
-    rolling: false,
-    lastRoll: 0,
-    consecutiveSixes: 0,
-    currentX: 0,
-    currentY: 0,
-    gameOver: false,
-    started: false
-};
-
-document.addEventListener("DOMContentLoaded", () => {
-    createTokens();
-});
-
-// ---------- Game Control ----------
-function startGame() {
-    const ids = [1];
-    if (document.getElementById('chk-blue').checked)   ids.push(2);
-    if (document.getElementById('chk-yellow').checked) ids.push(3);
-    if (document.getElementById('chk-green').checked)  ids.push(4);
-
-    if (ids.length < 2) {
-        showMessage("Selection Error", "Select at least one bot to play against.", true);
-        return;
-    }
-
-    state.activeOrder = ids;
-    state.turnIndex = 0;
-    state.tokens = {};
-    ids.forEach(id => state.tokens[id] = [-1, -1, -1, -1]);
-    state.lastRoll = 0;
-    state.consecutiveSixes = 0;
-    state.rolling = false;
-    state.gameOver = false;
-    state.started = true;
-
-    document.querySelectorAll('.ps-box input').forEach(cb => cb.disabled = true);
-    document.getElementById('start-btn').classList.add('hidden');
-    document.getElementById('reset-btn').classList.remove('hidden');
-    
-    document.getElementById('progress-panel').classList.remove('hidden');
-    [1, 2, 3, 4].forEach(id => {
-        const el = document.getElementById(`prog-${id}`);
-        if (ids.includes(id)) {
-            el.classList.remove('hidden');
-            el.classList.add(`p${id}-bg`);
-        } else {
-            el.classList.add('hidden');
-        }
-    });
-
-    document.getElementById('board-lock').style.display = 'none';
-
-    createTokens();
-    updateDiceColor();
-    updateProgress();
-    SoundEngine.play('start');
-    maybeRunBotTurn();
-}
-
-function resetGame() {
-    state.started = false;
-    state.gameOver = false;
-    state.rolling = false;
-    state.lastRoll = 0;
-    state.consecutiveSixes = 0;
-    state.activeOrder = [1];
-    state.tokens = { 1: [-1, -1, -1, -1] };
-
-    document.querySelectorAll('.ps-box input').forEach(cb => {
-        cb.disabled = false;
-        if (cb.id === 'chk-red') cb.disabled = true; 
-    });
-    document.getElementById('reset-btn').classList.add('hidden');
-    document.getElementById('start-btn').classList.remove('hidden');
-    document.getElementById('board-lock').style.display = 'block';
-    document.getElementById('progress-panel').classList.add('hidden');
-
-    document.getElementById('dice-wrapper').style.left = '50%';
-    document.getElementById('dice-wrapper').style.top = '50%';
-
-    createTokens();
-    updateDiceColor();
-}
-
-function toggleMute() {
-    const isMuted = SoundEngine.toggleMute();
-    const btn = document.getElementById('mute-btn');
-    
-    if (isMuted) {
-        btn.innerText = '🔇';
-        btn.classList.add('muted');
-    } else {
-        btn.innerText = '🔊';
-        btn.classList.remove('muted');
-    }
-}
-
-function createTokens() {
-    const board = document.getElementById('board');
-    document.querySelectorAll('.goti').forEach(t => t.remove());
-
-    state.activeOrder.forEach(playerId => {
-        for (let i = 0; i < 4; i++) {
-            const d = document.createElement('div');
-            d.className = `goti p${playerId}-goti`;
-            d.id = `p${playerId}-t${i}`;
-            d.onclick = () => handleTokenClick(playerId, i);
-            board.appendChild(d);
-            placeToken(playerId, i, -1);
-        }
-    });
-}
-
-function getCurrentPlayer() {
-    return state.activeOrder[state.turnIndex];
-}
-
-// ---------- Grid Mapping (15x15) ----------
-function getGridCoords(squareNum, player, tokenIdx, pathIdx) {
-    if (squareNum === -1) {
-        const baseSquares = {
-            1: [17, 20, 62, 65],
-            2: [26, 29, 71, 74],
-            3: [161, 164, 206, 209],
-            4: [152, 155, 197, 200]
-        };
-        squareNum = baseSquares[player][tokenIdx];
-    }
-    
-    const row = Math.floor((squareNum - 1) / 15);
-    const col = (squareNum - 1) % 15;
-    
-    let leftPct = ((col + 0.5) / 15) * 100;
-    let topPct = ((row + 0.5) / 15) * 100;
-
-    if (pathIdx !== undefined && pathIdx >= 0) {
-        const offsetX = (tokenIdx % 2) * 0.8 - 0.4;
-        const offsetY = Math.floor(tokenIdx / 2) * 0.8 - 0.4;
-        leftPct += offsetX;
-        topPct += offsetY;
-    }
-
-    return [leftPct, topPct];
-}
-
-function placeToken(player, index, pathIdx) {
-    const el = document.getElementById(`p${player}-t${index}`);
-    if (!el) return;
-
-    let squareNum = -1;
-    if (pathIdx >= 0) {
-        squareNum = PATHS[player][pathIdx];
-    }
-
-    const [left, top] = getGridCoords(squareNum, player, index, pathIdx);
-    el.style.left = `${left}%`;
-    el.style.top  = `${top}%`;
-    
-    updateProgress(); 
-}
-
-function updateProgress() {
-    state.activeOrder.forEach(id => {
-        const arr = state.tokens[id];
-        let totalProgress = 0;
-        
-        arr.forEach(pathIdx => {
-            if (pathIdx >= 0) {
-                totalProgress += (pathIdx + 1);
-            }
-        });
-        
-        const percent = ((totalProgress / 228) * 100).toFixed(1);
-        const el = document.getElementById(`prog-${id}`);
-        if (el) {
-            el.innerText = `${percent}%`;
-        }
-    });
-}
-
-// ---------- Dice ----------
-function rollDice() {
-    if (!state.started || state.gameOver || state.rolling || state.lastRoll > 0) return;
-    if (PLAYERS[getCurrentPlayer()].isBot) return;
-
-    state.rolling = true;
-    clearGlow();
-    animateDice();
-}
-
-function animateDice() {
-    SoundEngine.play('roll');
-    state.lastRoll = Math.floor(Math.random() * 6) + 1;
-    const rollMap = { 1:[0,0], 6:[90,0], 2:[0,-90], 5:[0,90], 3:[-90,0], 4:[0,180] };
-    const [tX, tY] = rollMap[state.lastRoll];
-
-    state.currentX = (Math.ceil(state.currentX / 360) * 360) + 1440 + tX;
-    state.currentY = (Math.ceil(state.currentY / 360) * 360) + 1440 + tY;
-
-    const dice = document.getElementById('dice');
-    const wrapper = document.getElementById('dice-wrapper');
-    dice.style.transform = `rotateX(${state.currentX}deg) rotateY(${state.currentY}deg) scale3d(1.1, 1.1, 1.1)`;
-    wrapper.style.left = (Math.random() * 40 + 30) + '%';
-    wrapper.style.top  = (Math.random() * 40 + 30) + '%';
-
-    setTimeout(() => {
-        dice.style.transform = `rotateX(${state.currentX}deg) rotateY(${state.currentY}deg) scale3d(1, 1, 1)`;
-        state.rolling = false;
-
-        if (state.lastRoll === 6) {
-            state.consecutiveSixes++;
-            if (state.consecutiveSixes === 3) {
-                executeThreeSixesPenalty();
-                return;
-            }
-        } else {
-            state.consecutiveSixes = 0;
-        }
-
-        highlightPossibleMoves();
-    }, 1300);
-}
-
-async function executeThreeSixesPenalty() {
-    const playerId = getCurrentPlayer();
-    const arr = state.tokens[playerId];
-    let furthestIdx = -1;
-    let maxPath = -2;
-
-    arr.forEach((pathIdx, i) => {
-        if (pathIdx > maxPath) {
-            maxPath = pathIdx;
-            furthestIdx = i;
-        }
-    });
-
-    if (maxPath > -1) {
-        arr[furthestIdx] = -1;
-        placeToken(playerId, furthestIdx, -1);
-        SoundEngine.play('penalty');
-        showMessage("Penalty!", `${PLAYERS[playerId].name} rolled three 6s in a row. The furthest piece is sent back to base!`, true);
-        await new Promise(r => setTimeout(r, 1500)); 
-    }
-
-    state.consecutiveSixes = 0;
-    state.lastRoll = 0;
-    advanceTurn();
-}
-
-// ---------- Turn / Move Logic ----------
-function getMovableMoves(playerId) {
-    const arr = state.tokens[playerId];
-    const result = [];
-    arr.forEach((pathIdx, i) => {
-        if (pathIdx >= 56) return;
-        
-        if (pathIdx === -1 && state.lastRoll === 6) {
-            result.push({ index: i, destination: 0 });
-        } else if (pathIdx >= 0) {
-            let dest = pathIdx + state.lastRoll;
-            if (dest <= 56) {
-                result.push({ index: i, destination: dest });
-            }
-        }
-    });
-    return result;
-}
-
-async function highlightPossibleMoves() {
-    const playerId = getCurrentPlayer();
-    const moves = getMovableMoves(playerId);
-
-    if (moves.length === 0) {
-        setTimeout(advanceTurn, 800);
-        return;
-    }
-
-    const uniqueDests = new Set(moves.map(m => m.destination));
-
-    if (uniqueDests.size === 1) {
-        const idx = moves[0].index;
-        document.getElementById(`p${playerId}-t${idx}`).classList.add('can-move');
-        setTimeout(() => handleTokenClick(playerId, idx, true), 600);
-        return;
-    }
-
-    if (PLAYERS[playerId].isBot) {
-        const best = BotEngine.getBestMove(playerId, moves, state, PATHS, STARS);
-        setTimeout(() => handleTokenClick(playerId, best.index, true), 600);
-        return;
-    }
-
-    moves.forEach(m => {
-        document.getElementById(`p${playerId}-t${m.index}`).classList.add('can-move');
-    });
-}
-
-async function handleTokenClick(playerId, tokenIndex, isAuto = false) {
-    if (!state.started || state.gameOver) return;
-    if (playerId !== getCurrentPlayer() || state.rolling) return;
-
-    const el = document.getElementById(`p${playerId}-t${tokenIndex}`);
-    if (!isAuto && !el.classList.contains('can-move')) return;
-
-    clearGlow();
-    state.rolling = true;
-
-    const arr = state.tokens[playerId];
-    const currentPathIdx = arr[tokenIndex];
-    let getBonusTurn = false;
-    
-    const targetPathIdx = (currentPathIdx === -1) ? 0 : currentPathIdx + state.lastRoll;
-
-    for (let s = currentPathIdx + 1; s <= targetPathIdx; s++) {
-        arr[tokenIndex] = s;
-        placeToken(playerId, tokenIndex, s);
-        SoundEngine.play('move');
-        await new Promise(r => setTimeout(r, 250));
-    }
-
-    if (checkCollision(playerId, arr[tokenIndex])) getBonusTurn = true;
-
-    if (arr[tokenIndex] === 56) {
-        getBonusTurn = true;
-        SoundEngine.play('home');
-        if (arr.every(v => v === 56)) {
-            state.gameOver = true;
-            SoundEngine.play('win');
-            showMessage("Victory!", `${PLAYERS[playerId].name} has won the game!`, false, () => {
-                resetGame();
+    const DOT_POS = [];
+    for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+            DOT_POS.push({
+                x: 4.4 + c * 22.8,
+                y: 4.4 + r * 22.8
             });
+        }
+    }
+
+    // Guard: BotEngine must exist
+    if (typeof BotEngine === 'undefined') {
+        console.error('BaghchalBotEngine.js is not loaded. Bot moves will fall back to simple random moves.');
+    }
+
+    const ADJ = (typeof BotEngine !== 'undefined') ? BotEngine.ADJ : {};
+    const JUMPS = (typeof BotEngine !== 'undefined') ? BotEngine.JUMPS : {};
+
+    let board = new Array(25).fill(null);
+    let goatsInStore = TOTAL_GOATS;
+    let goatsKilled = 0;
+    let currentPlayer = 'G';
+    let gameOver = false;
+    let gameStarted = false;
+    let selectedNode = null;
+    let validMoves = [];
+    let soundOn = true;
+    let humanSide = 'G';
+    let waitingForBot = false;
+    let animating = false;
+
+    const boardEl = document.getElementById('board');
+    const goatPoolEl = document.getElementById('goat-pool');
+    const goatsLeftEl = document.getElementById('goats-left');
+    const killedPoolEl = document.getElementById('killed-pool');
+    const killedCountEl = document.getElementById('killed-count');
+    const turnIndicatorEl = document.getElementById('turn-indicator');
+    const statusMsgEl = document.getElementById('status-message');
+    const turnToggleBtn = document.getElementById('turn-toggle');
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    const resetBtn = document.getElementById('reset-btn');
+    const startBtn = document.getElementById('start-btn');
+
+    let pieceOverlay = document.createElement('div');
+    pieceOverlay.className = 'piece-overlay';
+    boardEl.appendChild(pieceOverlay);
+
+    // ---------- Audio ----------
+    const AudioCache = {};
+    function getAudio(name) {
+        if (!AudioCache[name]) {
+            const a = new Audio();
+            a.preload = 'auto';
+            a.src = `../../sound/${name}.mp3`;
+            AudioCache[name] = a;
+        }
+        return AudioCache[name];
+    }
+
+    function playSound(name) {
+        if (!soundOn) return;
+        try {
+            const base = getAudio(name);
+            const snd = base.cloneNode();
+            snd.volume = 0.85;
+            const p = snd.play();
+            if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+    }
+
+    // ---------- Fallback move generator (if BotEngine is missing) ----------
+    function fallbackTigerMove(b) {
+        // simple capture first, then any legal adjacent move
+        for (let i = 0; i < 25; i++) {
+            if (b[i] !== 'T') continue;
+            for (const j of (JUMPS[i] || [])) {
+                if (b[j.over] === 'G' && b[j.to] === null) return { from: i, to: j.to, over: j.over };
+            }
+        }
+        for (let i = 0; i < 25; i++) {
+            if (b[i] !== 'T') continue;
+            for (const adj of (ADJ[i] || [])) {
+                if (b[adj] === null) return { from: i, to: adj };
+            }
+        }
+        return null;
+    }
+
+    function fallbackGoatMove(b) {
+        for (let i = 0; i < 25; i++) {
+            if (b[i] !== 'G') continue;
+            for (const adj of (ADJ[i] || [])) {
+                if (b[adj] === null) return { from: i, to: adj };
+            }
+        }
+        return null;
+    }
+
+    function fallbackGoatPlacement(b) {
+        for (let i = 0; i < 25; i++) if (b[i] === null) return i;
+        return -1;
+    }
+
+    // ---------- Rendering ----------
+    function renderBoard() {
+        pieceOverlay.innerHTML = '';
+
+        for (let i = 0; i < 25; i++) {
+            const piece = board[i];
+            if (!piece) continue;
+            const pos = DOT_POS[i];
+            const el = document.createElement('div');
+            el.className = `piece ${piece === 'T' ? 'tiger' : 'goat'}`;
+            el.dataset.node = i;
+            el.style.left = pos.x + '%';
+            el.style.top = pos.y + '%';
+            if (selectedNode === i) el.classList.add('selected');
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onPieceClick(i);
+            });
+            pieceOverlay.appendChild(el);
+        }
+
+        for (const m of validMoves) {
+            if (m.from === -1) continue;
+            const pos = DOT_POS[m.to];
+            const dot = document.createElement('div');
+            dot.className = 'move-dot' + (m.over !== undefined ? ' capture' : '');
+            dot.style.left = pos.x + '%';
+            dot.style.top = pos.y + '%';
+            dot.dataset.to = m.to;
+            dot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                executeMove(m);
+            });
+            pieceOverlay.appendChild(dot);
+        }
+    }
+
+    function animateMove(from, to, over, pieceType, callback) {
+        animating = true;
+        const toPos = DOT_POS[to];
+
+        let pieceEl = null;
+        let overEl = null;
+        pieceOverlay.querySelectorAll('.piece').forEach(el => {
+            const n = parseInt(el.dataset.node);
+            if (n === from) pieceEl = el;
+            if (over !== undefined && n === over) overEl = el;
+        });
+
+        if (!pieceEl) {
+            animating = false;
+            if (callback) callback();
             return;
         }
+
+        if (overEl) {
+            overEl.style.transition = 'opacity 0.3s, transform 0.3s';
+            overEl.style.opacity = '0';
+            overEl.style.transform = 'translate(-50%, -50%) scale(0.3)';
+            setTimeout(() => overEl.remove(), 320);
+        }
+
+        pieceEl.classList.add('moving');
+        pieceEl.dataset.node = to;
+        pieceEl.style.left = toPos.x + '%';
+        pieceEl.style.top = toPos.y + '%';
+
+        setTimeout(() => {
+            animating = false;
+            if (callback) callback();
+        }, 380);
     }
 
-    const rolledSix = (state.lastRoll === 6);
-    
-    if (!rolledSix) {
-        state.consecutiveSixes = 0;
+    function renderGoatStore() {
+        goatPoolEl.innerHTML = '';
+        for (let i = 0; i < TOTAL_GOATS; i++) {
+            const div = document.createElement('div');
+            div.className = 'pool-goat';
+            if (i < goatsInStore) {
+                div.classList.add('available');
+                div.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onStoreGoatClick();
+                });
+            } else {
+                div.classList.add('used');
+            }
+            goatPoolEl.appendChild(div);
+        }
+        goatsLeftEl.textContent = goatsInStore;
     }
-    
-    state.lastRoll = 0;
-    state.rolling = false;
 
-    if (rolledSix || getBonusTurn) {
-        updateDiceColor();
-        maybeRunBotTurn();
-    } else {
-        advanceTurn();
+    function renderKilledBox() {
+        killedPoolEl.innerHTML = '';
+        for (let i = 0; i < MAX_GOAT_KILLS; i++) {
+            const div = document.createElement('div');
+            div.className = 'killed-goat' + (i >= goatsKilled ? ' empty' : '');
+            killedPoolEl.appendChild(div);
+        }
+        killedCountEl.textContent = goatsKilled;
     }
-}
 
-function checkCollision(currentPlayer, currentPathIdx) {
-    if (currentPathIdx === 0 || currentPathIdx === 56) return false;
-    
-    let hasKilled = false;
-    const currentSquareNum = PATHS[currentPlayer][currentPathIdx];
+    function updateTurnUI() {
+        if (!gameStarted) {
+            turnIndicatorEl.textContent = 'Ready';
+            turnIndicatorEl.style.color = '#f1c40f';
+            return;
+        }
+        if (gameOver) return;
+        if (currentPlayer === 'G') {
+            turnIndicatorEl.textContent = 'Goat\'s Turn';
+            turnIndicatorEl.style.color = '#2ecc71';
+        } else {
+            turnIndicatorEl.textContent = 'Tiger\'s Turn';
+            turnIndicatorEl.style.color = '#e67e22';
+        }
+    }
 
-    // No killing on Star squares
-    if (STARS.includes(currentSquareNum)) {
+    function setStatus(msg) { statusMsgEl.textContent = msg; }
+
+    // ---------- Init / Start ----------
+    function setupBoardOnly() {
+        pieceOverlay.innerHTML = '';
+        board = new Array(25).fill(null);
+        board[0] = 'T';
+        board[4] = 'T';
+        board[20] = 'T';
+        board[24] = 'T';
+        goatsInStore = TOTAL_GOATS;
+        goatsKilled = 0;
+        currentPlayer = 'G';
+        gameOver = false;
+        selectedNode = null;
+        validMoves = [];
+        waitingForBot = false;
+        animating = false;
+        renderBoard();
+        renderGoatStore();
+        renderKilledBox();
+        updateTurnUI();
+    }
+
+    function startGame() {
+        setupBoardOnly();
+        gameStarted = true;
+        startBtn.textContent = '▶ Restart';
+        updateTurnUI();
+        setStatus('Place goats from store.');
+        playSound('start');
+        maybeStartBot();
+    }
+
+    function initBoard() {
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus('Press Start Game to play.');
+    }
+
+    // ---------- Human interaction ----------
+    function onStoreGoatClick() {
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
+        if (currentPlayer !== humanSide) return;
+        if (humanSide !== 'G') return;
+        if (goatsInStore <= 0) return;
+        if (currentPlayer !== 'G') return;
+
+        selectedNode = -1;
+        validMoves = [];
+        for (let i = 0; i < 25; i++) {
+            if (board[i] === null) validMoves.push({ from: -1, to: i });
+        }
+        renderBoard();
+        setStatus('Click an empty dot to place a goat.');
+    }
+
+    function getTigerLegalMoves(node) {
+        const moves = [];
+        for (const adj of (ADJ[node] || [])) {
+            if (board[adj] === null) moves.push({ from: node, to: adj });
+        }
+        for (const j of (JUMPS[node] || [])) {
+            if (board[j.over] === 'G' && board[j.to] === null) {
+                moves.push({ from: node, to: j.to, over: j.over });
+            }
+        }
+        return moves;
+    }
+
+    function onPieceClick(node) {
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
+        if (currentPlayer !== humanSide) return;
+        const piece = board[node];
+        if (!piece) return;
+        if (piece !== currentPlayer) {
+            selectedNode = null;
+            validMoves = [];
+            renderBoard();
+            setStatus('');
+            return;
+        }
+        if (currentPlayer === 'G' && goatsInStore > 0) {
+            setStatus('Place all goats first.');
+            return;
+        }
+
+        selectedNode = node;
+        validMoves = [];
+        if (currentPlayer === 'G') {
+            for (const adj of (ADJ[node] || [])) {
+                if (board[adj] === null) validMoves.push({ from: node, to: adj });
+            }
+        } else {
+            validMoves = getTigerLegalMoves(node);
+        }
+        renderBoard();
+        setStatus(validMoves.length ? 'Select a highlighted dot to move.' : 'No legal moves for this piece.');
+    }
+
+    boardEl.addEventListener('click', (e) => {
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
+        if (currentPlayer !== humanSide) return;
+
+        if (selectedNode === -1 && currentPlayer === 'G' && goatsInStore > 0) {
+            const closest = findClosestNode(e);
+            if (closest < 0) return;
+            if (board[closest] !== null) return;
+            board[closest] = 'G';
+            goatsInStore--;
+            playSound('move');
+            selectedNode = null;
+            validMoves = [];
+            renderBoard();
+            renderGoatStore();
+            setStatus('Goat placed.');
+            if (goatsInStore === 0) setStatus('All goats placed. Move goats now.');
+            switchTurn();
+            return;
+        }
+
+        if (selectedNode !== null && selectedNode !== -1) {
+            const closest = findClosestNode(e);
+            if (closest < 0 || closest !== selectedNode) {
+                const validDest = validMoves.some(m => m.to === closest);
+                if (!validDest) {
+                    selectedNode = null;
+                    validMoves = [];
+                    renderBoard();
+                }
+            }
+        }
+    });
+
+    function findClosestNode(e) {
+        const rect = boardEl.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width * 100;
+        const y = (e.clientY - rect.top) / rect.height * 100;
+        let closest = -1, minDist = 999;
+        for (let i = 0; i < 25; i++) {
+            const p = DOT_POS[i];
+            const d = Math.hypot(x - p.x, y - p.y);
+            if (d < minDist) { minDist = d; closest = i; }
+        }
+        if (minDist > 10) return -1;
+        return closest;
+    }
+
+    function executeMove(move) {
+        if (!gameStarted || gameOver || waitingForBot || animating) return;
+        if (currentPlayer !== humanSide) return;
+
+        const pieceType = currentPlayer;
+        const from = move.from, to = move.to, over = move.over;
+
+        selectedNode = null;
+        validMoves = [];
+
+        if (over !== undefined) {
+            board[over] = null;
+            goatsKilled++;
+            playSound('roar');
+        } else {
+            playSound('move');
+        }
+        board[to] = board[from];
+        board[from] = null;
+
+        pieceOverlay.querySelectorAll('.move-dot').forEach(el => el.remove());
+
+        animateMove(from, to, over, pieceType, () => {
+            renderBoard();
+            renderGoatStore();
+            renderKilledBox();
+            if (checkWin()) return;
+            switchTurn();
+        });
+    }
+
+    function switchTurn() {
+        currentPlayer = currentPlayer === 'G' ? 'T' : 'G';
+        updateTurnUI();
+        if (checkWin()) return;
+        if (currentPlayer === humanSide) {
+            setStatus(currentPlayer === 'G' ? 'Goat\'s turn.' : 'Tiger\'s turn.');
+        } else {
+            maybeStartBot();
+        }
+    }
+
+    // ---------- Bot ----------
+    function maybeStartBot() {
+        if (!gameStarted || gameOver) return;
+        if (currentPlayer === humanSide) return;
+        waitingForBot = true;
+        setStatus('Bot is thinking...');
+        setTimeout(() => {
+            if (!gameStarted || gameOver) { waitingForBot = false; return; }
+            botTurn();
+        }, BOT_DELAY_MS);
+    }
+
+    function botTurn() {
+        if (!gameStarted || gameOver || currentPlayer === humanSide) {
+            waitingForBot = false;
+            return;
+        }
+
+        if (currentPlayer === 'G') {
+            if (goatsInStore > 0) {
+                let pick = -1;
+                try {
+                    if (typeof BotEngine !== 'undefined' && BotEngine.getBestGoatPlacement) {
+                        pick = BotEngine.getBestGoatPlacement(board, 700);
+                    } else {
+                        pick = fallbackGoatPlacement(board);
+                    }
+                } catch (e) { pick = fallbackGoatPlacement(board); }
+
+                if (pick < 0) {
+                    const emptyNodes = [];
+                    for (let i = 0; i < 25; i++) if (board[i] === null) emptyNodes.push(i);
+                    if (emptyNodes.length === 0) {
+                        waitingForBot = false;
+                        checkWin();
+                        return;
+                    }
+                    pick = emptyNodes[Math.floor(Math.random() * emptyNodes.length)];
+                }
+                board[pick] = 'G';
+                goatsInStore--;
+                playSound('move');
+                renderBoard();
+                renderGoatStore();
+                waitingForBot = false;
+                if (goatsInStore === 0) setStatus('All goats placed.');
+                if (checkWin()) return;
+                switchTurn();
+            } else {
+                let move = null;
+                try {
+                    if (typeof BotEngine !== 'undefined' && BotEngine.getBestGoatMove) {
+                        move = BotEngine.getBestGoatMove(board, 500);
+                    } else {
+                        move = fallbackGoatMove(board);
+                    }
+                } catch (e) { move = fallbackGoatMove(board); }
+
+                waitingForBot = false;
+                if (!move) { checkWin(); return; }
+                const from = move.from, to = move.to;
+                board[to] = 'G';
+                board[from] = null;
+                playSound('move');
+                animateMove(from, to, undefined, 'G', () => {
+                    renderBoard();
+                    if (checkWin()) return;
+                    switchTurn();
+                });
+            }
+        } else {
+            let move = null;
+            try {
+                if (typeof BotEngine !== 'undefined' && BotEngine.getBestTigerMove) {
+                    move = BotEngine.getBestTigerMove(board, 500);
+                } else {
+                    move = fallbackTigerMove(board);
+                }
+            } catch (e) { move = fallbackTigerMove(board); }
+
+            waitingForBot = false;
+            if (!move) {
+                setStatus('All tigers are blocked!');
+                checkWin();
+                return;
+            }
+            const from = move.from, to = move.to, over = move.over;
+            if (over !== undefined) {
+                board[over] = null;
+                goatsKilled++;
+                playSound('roar');
+            } else {
+                playSound('move');
+            }
+            board[to] = 'T';
+            board[from] = null;
+            animateMove(from, to, over, 'T', () => {
+                renderBoard();
+                renderGoatStore();
+                renderKilledBox();
+                if (checkWin()) return;
+                switchTurn();
+            });
+        }
+    }
+
+    // ---------- Win check + Message-1 dialog ----------
+    function showWinDialog(tigerWon) {
+        const title = tigerWon ? 'Tiger Wins!' : 'Goat Wins!';
+        const text = tigerWon
+            ? 'The tigers have killed 5 goats.'
+            : 'All tigers are blocked by the goats.';
+        if (typeof window.showMessage === 'function') {
+            window.showMessage(title, text, false, () => {});
+        } else {
+            alert(title + '\n' + text);
+        }
+    }
+
+    function declareWinner(tigerWon, statusText, indicatorText, color) {
+        gameOver = true;
+        waitingForBot = false;
+        setStatus(statusText);
+        turnIndicatorEl.textContent = indicatorText;
+        turnIndicatorEl.style.color = color;
+        setTimeout(() => {
+            playSound('win');
+            showWinDialog(tigerWon);
+        }, 450);
+    }
+
+    function allTigersBlocked() {
+        let tigerHasMove = false;
+        for (let i = 0; i < 25; i++) {
+            if (board[i] !== 'T') continue;
+            const legal = getTigerLegalMoves(i);
+            if (legal.length > 0) { tigerHasMove = true; break; }
+        }
+        return !tigerHasMove;
+    }
+
+    function checkWin() {
+        if (gameOver) return true;
+
+        if (goatsKilled >= MAX_GOAT_KILLS) {
+            declareWinner(true, 'Tigers win! They killed 5 goats.', 'Tiger Wins!', '#e74c3c');
+            return true;
+        }
+
+        if (allTigersBlocked()) {
+            declareWinner(false, 'Goats win! All tigers are blocked.', 'Goat Wins!', '#2ecc71');
+            return true;
+        }
+
         return false;
     }
 
-    state.activeOrder.forEach(op => {
-        if (op === currentPlayer) return;
-        state.tokens[op].forEach((opPathIdx, idx) => {
-            if (opPathIdx >= 0) {
-                const opSquareNum = PATHS[op][opPathIdx];
-                // Opponents sitting on a star are also immune
-                if (opSquareNum === currentSquareNum && !STARS.includes(opSquareNum)) {
-                    state.tokens[op][idx] = -1;
-                    placeToken(op, idx, -1);
-                    SoundEngine.play('kill');
-                    hasKilled = true;
-                }
-            }
-        });
+    // ---------- Buttons ----------
+    startBtn.addEventListener('click', () => {
+        startGame();
     });
-    return hasKilled;
-}
 
-function advanceTurn() {
-    state.lastRoll = 0;
-    state.consecutiveSixes = 0;
-    state.turnIndex = (state.turnIndex + 1) % state.activeOrder.length;
-    updateDiceColor();
-    maybeRunBotTurn();
-}
+    turnToggleBtn.addEventListener('click', () => {
+        humanSide = humanSide === 'G' ? 'T' : 'G';
+        turnToggleBtn.textContent = humanSide === 'G' ? '🐐 Human: Goat' : '🐅 Human: Tiger';
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus(`You play as ${humanSide === 'G' ? 'Goat' : 'Tiger'}. Press Start Game.`);
+    });
 
-function maybeRunBotTurn() {
-    if (!state.started || state.gameOver) return;
-    const current = getCurrentPlayer();
-    if (PLAYERS[current].isBot) {
-        setTimeout(() => {
-            if (state.gameOver || state.lastRoll > 0 || state.rolling) return;
-            state.rolling = true;
-            clearGlow();
-            animateDice();
-        }, 900);
-    }
-}
+    soundToggleBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundToggleBtn.textContent = soundOn ? '🔊' : '🔇';
+    });
 
-function clearGlow() {
-    document.querySelectorAll('.goti').forEach(g => g.classList.remove('can-move'));
-}
+    resetBtn.addEventListener('click', () => {
+        gameStarted = false;
+        setupBoardOnly();
+        startBtn.textContent = '▶ Start Game';
+        setStatus('Game reset. Press Start Game.');
+    });
 
-function updateDiceColor() {
-    if (!state.activeOrder.length) return;
-    const current = getCurrentPlayer();
-    document.documentElement.style.setProperty('--active-dice-bg', PLAYERS[current].color);
-}
+    initBoard();
+    window._board = board;
+})();

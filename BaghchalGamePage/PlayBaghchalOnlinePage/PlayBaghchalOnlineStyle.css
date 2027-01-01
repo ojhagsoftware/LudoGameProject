@@ -1,0 +1,413 @@
+:root {
+    --board-size: 90vh;
+    --btn-size: 5.5vh;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background-color: #1a1a1a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100vw;
+    font-family: 'Segoe UI', sans-serif;
+    overflow: hidden;
+    color: #eee;
+}
+
+#game-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    width: 100vw;
+    gap: 15px;
+    padding: 10px;
+}
+
+#control-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 145px;
+    background: #2c2c2c;
+    padding: 12px 10px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+    max-height: 96vh;
+    overflow-y: auto;
+}
+
+.back-btn {
+    font-size: 2rem;
+    background: #1e8449;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    width: 100%;
+    padding: 6px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+    line-height: 1;
+}
+.back-btn:hover { background: #27ae60; }
+
+.ctrl-btn {
+    font-size: 0.9rem;
+    background: #3d3d3d;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 10px;
+    width: 100%;
+    padding: 6px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.ctrl-btn:hover { background: #505050; }
+#turn-toggle { font-weight: bold; }
+#reset-btn { background: #7d3c98; border-color: #9b59b6; }
+#reset-btn:hover { background: #9b59b6; }
+#start-btn {
+    background: #1e8449;
+    border-color: #27ae60;
+    font-weight: bold;
+}
+#start-btn:hover { background: #27ae60; }
+
+.turn-indicator {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #f1c40f;
+    text-align: center;
+    padding: 5px 0;
+    border-top: 1px solid #444;
+    width: 100%;
+}
+
+.status-msg {
+    font-size: 0.72rem;
+    color: #aaa;
+    text-align: center;
+    min-height: 2.2em;
+    line-height: 1.2;
+}
+
+.killed-box {
+    width: 100%;
+    background: #3a1f1f;
+    border: 1px solid #c0392b;
+    border-radius: 10px;
+    padding: 6px;
+    margin-top: 4px;
+}
+.killed-title {
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #e74c3c;
+    text-align: center;
+    margin-bottom: 4px;
+}
+.killed-pool {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    width: 100%;
+}
+.killed-goat {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    background-size: cover;
+    background-position: center;
+    border: 1px solid #c0392b;
+}
+.killed-goat.empty {
+    background-image: none;
+    background-color: #1f0f0f;
+    border: 1px dashed #5a2a2a;
+    opacity: 0.6;
+}
+.killed-count {
+    font-size: 0.7rem;
+    color: #ccc;
+    text-align: center;
+    margin-top: 4px;
+}
+
+#board {
+    height: var(--board-size);
+    max-height: 95vh;
+    aspect-ratio: 1/1;
+    position: relative;
+    perspective: 200vh;
+    border: 1vh solid #1e8449;
+    border-radius: 8px;
+    box-sizing: border-box;
+    background: #27ae60;
+    flex-shrink: 0;
+    box-shadow: 0 0 30px rgba(0,0,0,0.7);
+}
+
+#board img {
+    width: 100%; height: 100%;
+    position: absolute; pointer-events: none;
+    border-radius: 4px;
+}
+
+#board .piece-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.piece {
+    position: absolute;
+    width: 10%;
+    height: 10%;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.15s ease;
+}
+.piece.goat {
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    border: 2px solid #2c3e50;
+}
+.piece.tiger {
+    background-color: #e67e22;
+    background-image: url('../../icons/tiger.png');
+    border: 2px solid #a04000;
+}
+.piece.selected {
+    box-shadow: 0 0 0 4px #f1c40f, 0 0 15px #f1c40f;
+    transform: translate(-50%, -50%) scale(1.15);
+}
+.piece.moving { z-index: 20; }
+
+.move-dot {
+    position: absolute;
+    width: 5.5%;
+    height: 5.5%;
+    border-radius: 50%;
+    background: rgba(46, 204, 113, 0.95);
+    border: 2px solid #fff;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    pointer-events: auto;
+    cursor: pointer;
+    box-shadow: 0 0 10px #2ecc71;
+    animation: pulse 1s infinite;
+}
+.move-dot.capture {
+    background: rgba(231, 76, 60, 0.95);
+    box-shadow: 0 0 10px #e74c3c;
+}
+@keyframes pulse {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.25); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+#goat-store {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 130px;
+    background: #2c2c2c;
+    padding: 15px 10px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+    max-height: 95vh;
+    overflow-y: auto;
+}
+
+.store-title {
+    font-size: 0.9rem;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #f1c40f;
+}
+
+.goat-pool {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    padding: 4px;
+}
+
+.pool-goat {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    background-color: #f5f5f5;
+    background-image: url('../../icons/goat.png');
+    background-size: cover;
+    background-position: center;
+    border: 2px solid #2c3e50;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    transition: transform 0.15s;
+}
+.pool-goat.available { cursor: pointer; }
+.pool-goat.available:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 8px #2ecc71;
+}
+.pool-goat.used {
+    opacity: 0.25;
+    filter: grayscale(1);
+    cursor: default;
+}
+
+.store-count {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: #ccc;
+}
+
+/* ---------- Tablet / smaller desktop ---------- */
+@media (max-width: 1100px) and (orientation: landscape) {
+    :root { --board-size: 70vh; }
+    #control-panel, #goat-store { width: 115px; padding: 10px; }
+    .back-btn { font-size: 1.5rem; }
+}
+
+/* ---------- Mobile portrait: Goat Store top, Board middle, Buttons bottom ---------- */
+@media (orientation: portrait) and (max-width: 900px),
+       (orientation: portrait) and (max-height: 1200px) {
+    body {
+        overflow: auto;
+        align-items: flex-start;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    #game-container {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        width: 100vw;
+        gap: 8px;
+        padding: 8px;
+        justify-content: flex-start;
+        align-items: center;
+    }
+
+    /* Order: Goat Store (top) → Board (middle) → Control Panel (bottom) */
+    #goat-store {
+        order: 1;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        padding: 8px 10px;
+        flex-direction: column;
+    }
+
+    #goat-store .store-title {
+        margin-bottom: 4px;
+    }
+
+    #goat-store .goat-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    #goat-store .store-count {
+        margin-top: 4px;
+    }
+
+    #board {
+        order: 2;
+        height: auto;
+        width: min(92vw, 92vh);
+        max-height: none;
+        max-width: 92vw;
+        aspect-ratio: 1/1;
+    }
+
+    #control-panel {
+        order: 3;
+        width: 96%;
+        max-width: 520px;
+        max-height: none;
+        overflow: visible;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px;
+    }
+
+    #control-panel .back-btn {
+        width: auto;
+        flex: 0 0 48px;
+        font-size: 1.4rem;
+        padding: 6px 0;
+    }
+
+    #control-panel .ctrl-btn {
+        width: auto;
+        flex: 1 1 30%;
+        min-width: 90px;
+        font-size: 0.8rem;
+        padding: 8px 4px;
+    }
+
+    #control-panel .turn-indicator {
+        flex: 1 1 100%;
+        border-top: 1px solid #444;
+        padding-top: 6px;
+    }
+
+    #control-panel .status-msg {
+        flex: 1 1 100%;
+        min-height: 1.8em;
+    }
+
+    #control-panel .killed-box {
+        flex: 1 1 100%;
+        margin-top: 2px;
+    }
+
+    #control-panel .killed-pool {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 3px;
+        max-width: 260px;
+        margin: 0 auto;
+    }
+
+    .piece { width: 11%; height: 11%; }
+    .move-dot { width: 6.5%; height: 6.5%; }
+}
+
+/* ---------- Small landscape phones ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+    :root { --board-size: 92vh; }
+    #control-panel, #goat-store { width: 110px; padding: 8px; }
+    .back-btn { font-size: 1.3rem; }
+    .ctrl-btn { font-size: 0.78rem; padding: 4px 0; }
+    .killed-pool { grid-template-columns: repeat(5, 1fr); }
+}
